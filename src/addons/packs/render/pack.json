@@ -22,6 +22,7 @@
     "DeathMarker": "Marks where you last died with a beam and the distance. Clear button removes it.",
     "CustomFov": "Sets the camera field of view, with a separate value while sprinting.",
     "Zoom": "Hold a key to narrow the camera field of view.",
+    "Freecam": "Fly the camera freely through blocks with the movement keys while your player stays in place. Clicks hit nothing while the camera is out.",
     "AntiBlind": "Removes the blindness and nausea effects on your client.",
     "Ambience": "Sets a client-side time of day and clear weather.",
     "Breadcrumbs": "A fading line through your last few seconds of movement.",
