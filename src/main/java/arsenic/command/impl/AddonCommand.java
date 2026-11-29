@@ -16,11 +16,11 @@ import java.util.stream.Collectors;
 
 import static arsenic.utils.java.JavaUtils.autoCompleteHelper;
 
-@CommandInfo(name = "addon", args = { "new|reload|list|folder", "name", "category" }, aliases = { "addons" },
+@CommandInfo(name = "addon", args = { "new|reload|list|folder|browse", "name", "category" }, aliases = { "addons" },
         help = "manages .java addons in the Arsenic/addons folder", minArgs = 1)
 public class AddonCommand extends Command {
 
-    private static final List<String> ACTIONS = Arrays.asList("new", "reload", "list", "folder");
+    private static final List<String> ACTIONS = Arrays.asList("new", "reload", "list", "folder", "browse");
 
     @Override
     public void execute(String[] args) {
@@ -37,6 +37,9 @@ public class AddonCommand extends Command {
                 break;
             case "folder":
                 PlayerUtils.addWaterMarkedMessageToChat(addons.getDirectory().getAbsolutePath());
+                break;
+            case "browse":
+                browse(addons.getDirectory());
                 break;
             default:
                 PlayerUtils.addWaterMarkedMessageToChat("Usage: .addon <" + String.join("|", ACTIONS) + ">");
@@ -64,6 +67,22 @@ public class AddonCommand extends Command {
         } catch (Exception e) {
             PlayerUtils.addWaterMarkedMessageToChat("§c" + e.getMessage());
         }
+    }
+
+    /** Opens the addons folder in the system file explorer. */
+    private void browse(File dir) {
+        dir.mkdirs();
+        new Thread(() -> {
+            try {
+                java.awt.Desktop.getDesktop().open(dir);
+            } catch (Throwable t) {
+                try {
+                    org.lwjgl.Sys.openURL(dir.toURI().toString());
+                } catch (Throwable t2) {
+                    PlayerUtils.addWaterMarkedMessageToChat("§cCould not open " + dir.getAbsolutePath());
+                }
+            }
+        }, "Arsenic open addons").start();
     }
 
     private void reload(AddonManager addons) {
