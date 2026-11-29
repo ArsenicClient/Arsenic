@@ -233,6 +233,11 @@ public final class HookTransformer implements ClassFileTransformer {
         add(Kind.MODIFY_RESULT, er, "renderCloudsCheck", "(Lnet/minecraft/client/renderer/RenderGlobal;FI)V", RENDER_HOOKS, "fovModifier")
                 .ref(MC + er, "getFOVModifier", "(FZ)F");
 
+        // the sky is drawn before the terrain: SkyOverlay replaces it here instead of fighting the depth buffer
+        String rg = "client/renderer/RenderGlobal";
+        add(Kind.HEAD_CANCEL, rg, "renderSky", "(FI)V", RENDER_HOOKS, "renderSkyHead");
+        add(Kind.RETURN, rg, "renderSky", "(FI)V", RENDER_HOOKS, "renderSkyReturn");
+
         add(Kind.HEAD_CANCEL, "client/renderer/ItemRenderer", "renderItemInFirstPerson", "(F)V", RENDER_HOOKS, "renderItemInFirstPerson");
 
         String rle = "client/renderer/entity/RendererLivingEntity";
