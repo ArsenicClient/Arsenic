@@ -164,7 +164,7 @@ public final class TellyCore {
             // the last landing block went down late and the turn back ran into this jump, which needs its blocks
             // too: turn out again from here, on the side we are still facing
             float off = wrap180(in.silentYaw - in.cameraYaw);
-            side = off < 0 ? 1 : -1;
+            side = tun.sideMode != 0 ? tun.sideMode : off < 0 ? 1 : -1;
             startOut(in);
         }
         if (bridging() && (in.onGround || landingSupported(in, w))) {
