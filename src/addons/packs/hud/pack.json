@@ -6,6 +6,7 @@
   "autoInstall": false,
   "addons": {
     "HitMarker": "Flashes a cross on the crosshair when one of your hits lands.",
+    "Crosshair": "Replaces the vanilla crosshair with a customizable one (cross, T, dot, circle, square, chevron or your own PNG), movable in the HUD editor, with CS2-style share codes.",
     "HitSound": "Plays a sound when one of your hits lands, and another on a kill. Pick the sounds, volume and pitch.",
     "HitCounter": "Counts the hits you land and take in the current fight, and resets after a quiet period.",
     "ArmorStatus": "Panel with the durability of your armour and held item, and the nearest player's.",
