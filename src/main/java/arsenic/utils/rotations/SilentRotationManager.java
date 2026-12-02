@@ -54,7 +54,10 @@ public class SilentRotationManager {
 
 
         if (!rotation.hasBeenModified() && !modified) {
-            syncPlayerYaw();
+            // nothing is rotating: follow the player's yaw as it is. Snapping it back to our yaw's 360° turn would undo
+            // the wrap a server teleport (S08 lagback) applies, so every later lagback (or a >180° flick) would spin
+            // the camera a full turn again
+            yaw = mc.thePlayer.rotationYaw;
             pitch = mc.thePlayer.rotationPitch;
             modified = false;
             yawMomentum = 0;
