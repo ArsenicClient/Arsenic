@@ -26,6 +26,7 @@
     "Ambience": "Sets a client-side time of day and clear weather.",
     "Breadcrumbs": "A fading line through your last few seconds of movement.",
     "Wings": "Cosmetic animated wings on your back: bat, dragon, angel, phoenix, butterfly or fairy. Only you see them.",
-    "Hats": "Cosmetic animated hats: crown, top hat, witch hat, halo, mushroom or propeller cap. Only you see them."
+    "Hats": "Cosmetic animated hats: crown, top hat, witch hat, halo, mushroom or propeller cap. Only you see them.",
+    "SkyOverlay": "Replaces the sky with a procedural nebula / aurora sky with stars, themes and custom colours. Turns clouds off while on."
   }
 }
