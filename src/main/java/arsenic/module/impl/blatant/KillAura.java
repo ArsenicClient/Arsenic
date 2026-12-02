@@ -212,7 +212,7 @@ public class KillAura extends Module {
                 && BadPacketsManager.bad(false, false, false, true, false))
                 && !(packetBlock && !blocker.canAttack())) {
             if (hitPlayer != null) {
-                // Hypixel waits for a hit that would do damage
+                // Hypixel Hold waits for a hit that would do damage
                 if (packetBlock && !blocker.shouldHit(autoBlock.getValue(), hitPlayer, raytrace.hitVec)) {
                 } else if (hitflick.isEnabled() && hitflick.shouldFlick() && hitflick.armFlick(hit, event.getYaw())) {
                     resetAttackCycle();

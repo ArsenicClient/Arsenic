@@ -1973,6 +1973,20 @@ public class EventRender2D implements Event {
 }
 ```
 
+### arsenic.event.impl.EventRenderSky
+
+```java
+public class EventRenderSky extends CancellableEvent {
+    public float partialTicks;
+    public EventRenderSky(float partialTicks);
+
+    public static class Post implements arsenic.event.types.Event {
+        public float partialTicks;
+        public Post(float partialTicks);
+    }
+}
+```
+
 ### arsenic.event.impl.EventRenderThirdPerson
 
 ```java
@@ -2694,7 +2708,7 @@ public final class AutoBlocker {
     public static boolean isRenderBlocking();
     public static void setRenderBlocking(boolean blocking);
     /** Legit: really raises the sword for a moment after we are hit (hurt time 10 to 6) while the target is */ public void tickLegit(EntityPlayer target, boolean active);
-    /** Before KillAura attacks this tick. Nothing attacks in a tick that starts blocking. Hypixel's block from the last */ public void tickPacket(Mode mode, EntityPlayer target, boolean active);
+    /** Before KillAura attacks this tick. Nothing attacks in a tick that starts blocking. The block from the last tick */ public void tickPacket(Mode mode, EntityPlayer target, boolean active);
     /** Hypixel Hold, once this tick's look ray is known: lowers the sword when the next tick is going to attack, since a */ public void releaseBeforeAttack(Mode mode, boolean attackNextTick);
     /** Whether an attack on this entity would hurt it: our look ray meets it within reach, and it is out of its hurt */ public boolean shouldHit(Mode mode, Entity hit, Vec3 hitVec);
     /** #shouldHit(Mode, Entity, Vec3) for an attack this many ticks from now, the look ray kept as it is. */ public boolean shouldHit(Mode mode, Entity hit, Vec3 hitVec, int ticksAhead);
@@ -2708,7 +2722,7 @@ public final class AutoBlocker {
     public void stopPacket();
 
     public enum Mode {
-        None, Legit, Hypixel, HypixelHold;
+        None, Legit, HypixelHold;
     }
 }
 ```

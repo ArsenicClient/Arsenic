@@ -12,8 +12,6 @@ import arsenic.module.Module;
 import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
 import arsenic.module.ModuleTier;
-import arsenic.module.property.ShowWhen;
-import arsenic.module.property.impl.EnumProperty;
 import arsenic.module.property.impl.SliderScale;
 import arsenic.module.property.impl.doubleproperty.DoubleProperty;
 import arsenic.module.property.impl.doubleproperty.DoubleValue;
@@ -40,17 +38,8 @@ import net.minecraft.util.Vec3;
 @ModuleInfo(name = "Breaker", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class Breaker extends Module {
 
-    public final EnumProperty<BreakMode> breakMode = new EnumProperty<>("Break Mode", BreakMode.Legit);
     public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(3, 4.5, 4.5, 0.1));
-    @ShowWhen(property = "Break Mode", is = "Legit")
     public final DoubleProperty rotSpeed = new DoubleProperty("Rotation Speed", new DoubleValue(1, 360, 120, 1), SliderScale.LOG);
-
-    public enum BreakMode {
-        /** Mines the bed, or whatever blocks the line of sight to it, at vanilla pace. */
-        Legit,
-        /** Through walls (reach only, no line of sight): mines a block next to a covered bed first, then the bed. No hit delay, snap aim. More obvious, but faster. */
-        Hypixel
-    }
 
     private static final float ON_TARGET_DEG = 0.01f;
     private static final double INSET = 0.12;
@@ -106,7 +95,7 @@ public class Breaker extends Module {
         if (angleBetween(rots[0], rots[1], srm.yaw, srm.pitch) > ON_TARGET_DEG) {
             event.setYaw(rots[0]);
             event.setPitch(rots[1]);
-            event.setSpeed(hypixel() ? 360f : (float) rotSpeed.getValue().getInput());
+            event.setSpeed((float) rotSpeed.getValue().getInput());
         }
     };
 
@@ -117,13 +106,6 @@ public class Breaker extends Module {
         if (target == null)
             return;
         Vec3 eyes = mc.thePlayer.getPositionEyes(1f);
-        if (hypixel()) {
-            // the dig goes straight at the bed, whatever is in between
-            breakPos = target;
-            breakFace = EnumFacing.getFacingFromVector((float) (eyes.xCoord - (target.getX() + 0.5)),
-                    (float) (eyes.yCoord - (target.getY() + 0.5)), (float) (eyes.zCoord - (target.getZ() + 0.5)));
-            return;
-        }
         Vec3 look = ((IMixinEntity) mc.thePlayer).invokeGetVectorForRotation(event.getPitch(), event.getYaw());
         double reach = range.getValue().getInput();
         MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(eyes,
@@ -149,8 +131,6 @@ public class Breaker extends Module {
                 previousSlot = mc.thePlayer.inventory.currentItem;
             mc.thePlayer.inventory.currentItem = slot;
         }
-        if (hypixel())
-            ((IMixinPlayerControllerMp) mc.playerController).setBlockHitDelay(0);
         mc.playerController.onPlayerDamageBlock(breakPos, breakFace);
         mc.thePlayer.swingItem();
     };
@@ -194,18 +174,7 @@ public class Breaker extends Module {
         aimPoint = null;
 
         BlockPos bed = nearestBed(range.getValue().getInput() + 1);
-        if (bed != null && hypixel()) {
-            // through walls: no line of sight needed, only reach. A covered bed is opened first by
-            // mining the block next to it that is closest to us, then the bed itself.
-            BlockPos pick = hypixelPick(bed);
-            if (pick != null) {
-                Vec3 centre = jitteredCentre(pick);
-                if (mc.thePlayer.getPositionEyes(1f).distanceTo(centre) <= range.getValue().getInput()) {
-                    target = pick;
-                    aimPoint = centre;
-                }
-            }
-        } else if (bed != null) {
+        if (bed != null) {
             Plan plan = planLegit(bed);
             if (plan != null) {
                 target = plan.first;
@@ -216,7 +185,7 @@ public class Breaker extends Module {
         // covering block, or a momentary loss of the aim point. Switching restarts the mining progress.
         if (previous != null && !previous.equals(target) && keepPrevious(previous, target)) {
             target = previous;
-            aimPoint = hypixel() ? jitteredCentre(previous) : visiblePoint(previous);
+            aimPoint = visiblePoint(previous);
         }
         if (target != null && !target.equals(previous)) {
             for (int i = 0; i < 3; i++)
@@ -228,37 +197,10 @@ public class Breaker extends Module {
             restoreSlot();
     }
 
-    /** The bed itself if one of its halves touches air (above or beside), otherwise the quickest-to-mine block touching it (one block is the minimum). */
-    private BlockPos hypixelPick(BlockPos bed) {
-        java.util.List<BlockPos> halves = new java.util.ArrayList<>();
-        halves.add(bed);
-        for (EnumFacing side : EnumFacing.Plane.HORIZONTAL.facings())
-            if (mc.theWorld.getBlockState(bed.offset(side)).getBlock() instanceof BlockBed)
-                halves.add(bed.offset(side));
-
-        BlockPos nearest = null;
-        double nearestDist = Double.MAX_VALUE;
-        float bestTime = Float.MAX_VALUE;
-        for (BlockPos half : halves) {
-            for (EnumFacing side : EnumFacing.values()) {
-                if (side == EnumFacing.DOWN)
-                    continue;
-                BlockPos pos = half.offset(side);
-                Block block = mc.theWorld.getBlockState(pos).getBlock();
-                if (block instanceof BlockBed)
-                    continue;
-                if (block.getMaterial() == net.minecraft.block.material.Material.air)
-                    return bed;
-if (block.getBlockHardness(mc.theWorld, pos) < 0)                    continue;                double d = mc.thePlayer.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);                double reachSq = range.getValue().getInput() * range.getValue().getInput();                if (d > reachSq)                    continue;                float time = mineTime(block, pos);                if (time < bestTime || (time == bestTime && d < nearestDist)) {                    bestTime = time;                    nearestDist = d;                    nearest = pos;                }
-            }
-        }
-        return nearest;
-    }
-
     /**
      * Whether to stay on the block already being mined rather than the newly picked one (null = nothing picked).
      * Only when the new pick is the same kind of block (bed vs cover) or nothing, and the old one is still
-     * there and still reachable (and visible, outside Hypixel mode).
+     * there and still reachable and visible.
      */
     private boolean keepPrevious(BlockPos previous, BlockPos picked) {
         Block block = mc.theWorld.getBlockState(previous).getBlock();
@@ -270,8 +212,6 @@ if (block.getBlockHardness(mc.theWorld, pos) < 0)                    continue;  
             if (previousBed != pickedBed || previous.distanceSq(picked) > 9)
                 return false;
         }
-        if (hypixel())
-            return mc.thePlayer.getPositionEyes(1f).distanceTo(jitteredCentre(previous)) <= range.getValue().getInput();
         return visiblePoint(previous) != null;
     }
 
@@ -374,10 +314,6 @@ if (block.getBlockHardness(mc.theWorld, pos) < 0)                    continue;  
             }
         }
         return first == null ? null : new Plan(first, aim, count, time);
-    }
-
-    private boolean hypixel() {
-        return breakMode.getValue() == BreakMode.Hypixel;
     }
 
     /** The nearest bed block within reach (either half), never your own bed (see BedwarsTracker). */

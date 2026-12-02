@@ -19,27 +19,26 @@ import org.lwjgl.input.Mouse;
 /**
  * The sword block KillAura uses while it fights.
  *
- * The packet blocks (Hypixel and Hypixel Hold) keep to one rule that Grim's PacketOrderI checks: an attack and a sword
+ * The packet block (Hypixel Hold) keeps to one rule that Grim's PacketOrderI checks: an attack and a sword
  * release never go out in the same tick (the movement packet ends a tick), in either order. So the release is only
  * ever sent here, never by vanilla: the client's own item use is cleared once the block's tick has gone out, or
  * Minecraft would send a second release itself at the start of the next tick, before anything else. An attack from
  * anywhere (Hitflick, a clicker) in a tick that already released is dropped, and a release waits a tick if an attack
  * already went out in this one.
  *
- * Hypixel only attacks when the hit can do damage: our look ray meets the target within 3 blocks (such a hit is taken
+ * Hypixel Hold only attacks when the hit can do damage: our look ray meets the target within 3 blocks (such a hit is taken
  * to land), and the target is out of its hurt time when the attack reaches the server. It only blocks while we can
- * take damage ourselves. Hypixel Hold keeps the sword up between attacks and lowers it the tick before the next one.
+ * take damage ourselves. It keeps the sword up between attacks and lowers it the tick before the next one.
  */
 public final class AutoBlocker {
 
     public enum Mode {
         None,
         Legit,
-        /** From OpenB4: attack, interact and block in one tick, as a left then right click does; release the next. */
-        Hypixel,
         /**
-         * Hypixel, but the sword stays up (and slows us, as a held right click does) until the tick before the next
-         * attack, when it comes down so the attack can go out on its own tick.
+         * Attack, interact and block in one tick, as a left then right click does. The sword stays up (and slows us,
+         * as a held right click does) until the tick before the next attack, when it comes down so the attack can go
+         * out on its own tick.
          */
         HypixelHold
     }
@@ -63,7 +62,7 @@ public final class AutoBlocker {
     private static volatile boolean renderBlocking;
 
     public static boolean isPacketMode(Mode mode) {
-        return mode == Mode.Hypixel || mode == Mode.HypixelHold;
+        return mode == Mode.HypixelHold;
     }
 
     public static boolean isRenderBlocking() {
@@ -86,8 +85,8 @@ public final class AutoBlocker {
     }
 
     /**
-     * Before KillAura attacks this tick. Nothing attacks in a tick that starts blocking. Hypixel's block from the last
-     * tick comes down now; Hypixel Hold keeps it up while the target is close and we can take damage.
+     * Before KillAura attacks this tick. Nothing attacks in a tick that starts blocking. The block from the last tick
+     * stays up while the target is close and we can take damage, otherwise it comes down now.
      */
     public void tickPacket(Mode mode, EntityPlayer target, boolean active) {
         ticks++;
