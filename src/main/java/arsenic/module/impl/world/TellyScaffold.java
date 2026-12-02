@@ -54,6 +54,10 @@ public class TellyScaffold extends Module {
         Snap
     }
 
+    public enum TurnSide {
+        Auto, Left, Right
+    }
+
     public final EnumProperty<Rotations> rotations = new EnumProperty<>("Rotations", Rotations.Heuristics);
     @ShowWhen(property = "Rotations", is = "Heuristics")
     @PropertyGroup(Group.ADVANCED)
@@ -66,6 +70,9 @@ public class TellyScaffold extends Module {
     @ShowWhen(property = "Rotations", is = "Heuristics")
     @PropertyGroup(Group.ADVANCED)
     public final DoubleProperty sideAngle = new DoubleProperty("Side Angle", new DoubleValue(0, 60, 45, 1));
+    /** Auto picks the side each jump (the one that looks back across the bridge); Left or Right always turns that way. */
+    @ShowWhen(property = "Rotations", is = "Heuristics")
+    public final EnumProperty<TurnSide> turnSide = new EnumProperty<>("Turn Side", TurnSide.Auto);
     @ShowWhen(property = "Rotations", is = "Heuristics")
     public final BooleanProperty climb = new BooleanProperty("Climb", true);
     @ShowWhen(property = "Rotations", is = "Snap")
@@ -122,6 +129,8 @@ public class TellyScaffold extends Module {
         tun.maxStep = (float) maxTurnStep.getValue().getInput();
         tun.bridgeSpeed = (float) bridgeSpeed.getValue().getInput();
         tun.sideAngle = (float) sideAngle.getValue().getInput();
+        // side 1 sits left of straight back (turning left out), -1 right
+        tun.sideMode = turnSide.getValue() == TurnSide.Left ? 1 : turnSide.getValue() == TurnSide.Right ? -1 : 0;
         tun.climb = climb.getValue();
         return core;
     }
