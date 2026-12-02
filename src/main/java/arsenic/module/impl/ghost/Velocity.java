@@ -24,6 +24,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraft.network.play.server.S19PacketEntityStatus;
 import net.minecraft.util.MovingObjectPosition;
 
 /**
@@ -45,6 +46,8 @@ public class Velocity extends Module {
 
     private volatile int reduceCounter = -1;
     private volatile boolean shouldJump;
+    private volatile long lastHurtAt;
+    private static final long HURT_WINDOW_MS = 150;
     private int lastAttackTick = -1;
     private EntityPlayer reduceTarget;
 
@@ -57,6 +60,7 @@ public class Velocity extends Module {
     protected void onDisable() {
         reduceCounter = -1;
         shouldJump = false;
+        lastHurtAt = 0;
         lastAttackTick = -1;
         reduceTarget = null;
     }
@@ -64,13 +68,21 @@ public class Velocity extends Module {
     @RequiresPlayer
     @EventLink
     public final Listener<EventPacket.Incoming.Pre> onIncoming = event -> {
+        if (event.getPacket() instanceof S19PacketEntityStatus) {
+            S19PacketEntityStatus status = (S19PacketEntityStatus) event.getPacket();
+            if (status.getOpCode() == 2 && status.getEntity(mc.theWorld) == mc.thePlayer)
+                lastHurtAt = System.currentTimeMillis();
+            return;
+        }
         if (!(event.getPacket() instanceof S12PacketEntityVelocity))
             return;
         S12PacketEntityVelocity packet = (S12PacketEntityVelocity) event.getPacket();
         if (packet.getEntityID() != mc.thePlayer.getEntityId() || packet.getMotionY() <= 0)
             return;
         reduceCounter = 0;
-        if (jumpReset.getValue() && mc.thePlayer.onGround && mc.thePlayer.isSprinting())
+        // Only jump on knockback that came with real damage, not a velocity packet from a missed swing or the server.
+        if (jumpReset.getValue() && mc.thePlayer.onGround && mc.thePlayer.isSprinting()
+                && System.currentTimeMillis() - lastHurtAt <= HURT_WINDOW_MS)
             shouldJump = true;
     };
 
