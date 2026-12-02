@@ -18,7 +18,7 @@ import org.lwjgl.input.Mouse;
 
 /** FreeLook façon Lunar : maintiens la touche, la caméra tourne autour de toi, ton corps et ta direction ne bougent pas. */
 @ModuleInfo(name = "FreeLook", description = "Regarde autour de toi sans tourner ton personnage",
-        category = ModuleCategory.RENDER, keybind = Keyboard.KEY_LMENU, tier = ModuleTier.QOL)
+        category = ModuleCategory.RENDER, keybind = 56 /* Keyboard.KEY_LMENU: some launchers' LWJGL keys aren't compile-time constants */, tier = ModuleTier.QOL)
 public class FreeLook extends Module {
 
     public final BooleanProperty hold = new BooleanProperty("Hold", true);   // actif seulement tant que la touche est maintenue

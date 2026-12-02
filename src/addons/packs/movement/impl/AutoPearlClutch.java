@@ -248,7 +248,7 @@ public class AutoPearlClutch extends Module {
     }
 
     private boolean inset(BlockPos pos) {
-        for (EnumFacing f : EnumFacing.HORIZONTALS)
+        for (EnumFacing f : EnumFacing.Plane.HORIZONTAL)
             if (!mc.theWorld.getBlockState(pos.offset(f)).getBlock().getMaterial().isSolid()) return false;
         return true;
     }
