@@ -286,6 +286,7 @@ packet. Which event to act from is a Grim question, not just a timing one; the w
 | `EventPlayerJoinWorld` | a player entity was added to the world | `getEntity()`, `getWorld()` | no |
 | `EventRender2D` | HUD pass, once per frame | `getSr()` (`ScaledResolution`), `getPartialTicks()` | no |
 | `EventRenderWorldLast` | after the world was rendered, once per frame | public `context`, public `partialTicks` | no |
+| `EventRenderSky` / `EventRenderSky.Post` | the sky is about to be drawn, before the terrain / after the vanilla sky | public `partialTicks` | `EventRenderSky`: **yes**, the vanilla sky is skipped and what you draw stays behind everything |
 | `EventRenderThirdPerson` | when the player model is drawn | yaw/pitch/prevYaw/prevPitch with setters, `setAccepted(true)` to apply them | no |
 | `EventShader.Bloom` / `.Blur` | post-processing passes | `getIterations/setIterations`, `getOffset/setOffset` | no |
 

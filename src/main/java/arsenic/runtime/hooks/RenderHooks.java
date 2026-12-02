@@ -5,6 +5,7 @@ import arsenic.runtime.Platform;
 import arsenic.event.impl.EventFov;
 import arsenic.event.impl.EventLook;
 import arsenic.event.impl.EventRender2D;
+import arsenic.event.impl.EventRenderSky;
 import arsenic.event.impl.EventRenderThirdPerson;
 import arsenic.event.impl.EventRenderWorldLast;
 import arsenic.runtime.Access;
@@ -35,6 +36,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.entity.RendererLivingEntity;
@@ -99,6 +101,22 @@ public final class RenderHooks {
             FrameProfiler.end(PROFILE_WORLD_LAST, start);
             RenderTargets.endVisuals(redirected);
         }
+    }
+
+    /** RenderGlobal.renderSky HEAD: a module can replace the sky. @return true to skip the vanilla sky */
+    public static boolean renderSkyHead(RenderGlobal self, float partialTicks, int pass) {
+        if (SilentView.isRendering())
+            return false;
+        EventRenderSky event = new EventRenderSky(partialTicks);
+        Arsenic.getArsenic().getEventManager().getBus().post(event);
+        return event.isCancelled();
+    }
+
+    /** RenderGlobal.renderSky RETURN (not reached when the head hook cancelled it). */
+    public static void renderSkyReturn(RenderGlobal self, float partialTicks, int pass) {
+        if (SilentView.isRendering())
+            return;
+        Arsenic.getArsenic().getEventManager().getBus().post(new EventRenderSky.Post(partialTicks));
     }
 
     /** renderWorld HEAD. */
