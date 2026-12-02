@@ -14,6 +14,8 @@ import arsenic.module.ModuleInfo;
 import arsenic.module.impl.client.AntiBot;
 import arsenic.module.property.impl.BooleanProperty;
 import arsenic.module.property.impl.EnumProperty;
+import arsenic.module.property.impl.doubleproperty.DoubleProperty;
+import arsenic.module.property.impl.doubleproperty.DoubleValue;
 import arsenic.utils.java.JavaUtils;
 import net.minecraft.client.Minecraft;
 import arsenic.runtime.Access;
@@ -49,10 +51,12 @@ public class ESP extends Module {
     public enum Mode {
         Box,
         Glow,
-        Chams
+        Chams,
+        Hitbox
     }
 
     public final EnumProperty<Mode> mode = new EnumProperty<>("Mode", Mode.Box);
+    public final DoubleProperty opacity = new DoubleProperty("Opacity", new DoubleValue(0, 100, 100, 1));
     public final BooleanProperty healthBar = new BooleanProperty("Health Bar", true);
 
     private static final int GLOW_RADIUS = 8;
@@ -99,12 +103,14 @@ public class ESP extends Module {
                 continue;
             if (mode.getValue() == Mode.Glow)
                 glowTargets.add(entity);
-            if (mode.getValue() == Mode.Box) {
+            if (mode.getValue() == Mode.Box || mode.getValue() == Mode.Hitbox) {
                 Color color = new Color(resolveColour(entity));
+                double op = opacity.getValue().getInput() / 100.0;
                 RenderUtils.beginWorldOverlay();
                 GL11.glLineWidth(2.0F);
-                RenderUtils.drawShadedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), 63);
-                RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+                if (mode.getValue() == Mode.Box)
+                    RenderUtils.drawShadedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), (int) (63 * op));
+                RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), (int) (color.getAlpha() * op));
                 GL11.glLineWidth(1.0F);
                 RenderUtils.endWorldOverlay();
             }
@@ -155,7 +161,7 @@ public class ESP extends Module {
     }
 
     public float getChamsAlpha() {
-        return CHAMS_ALPHA;
+        return CHAMS_ALPHA * (float) (opacity.getValue().getInput() / 100.0);
     }
 
     /*
