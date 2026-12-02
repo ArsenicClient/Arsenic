@@ -10,6 +10,7 @@ import com.google.gson.JsonObject;
 import arsenic.command.Command;
 import arsenic.gui.hud.HudElement;
 import arsenic.main.Arsenic;
+import arsenic.module.impl.visual.HUD;
 import arsenic.module.property.Property;
 import arsenic.module.property.PropertyGroup;
 import arsenic.module.property.Visibility;
@@ -189,7 +190,8 @@ public class Module implements IContainer<Property<?>>, ISerializable {
                 onDisable();
             }
 
-            if (!hidden) {
+            HUD hud = Arsenic.getArsenic().getModuleManager().getModuleByClass(HUD.class);
+            if (!hidden && (hud == null || hud.toggleNotifications.getValue())) {
                 String s = enabled ? "enabled" : "disabled";
                 NotificationManager.show(new Notification(NotificationType.INFO, "Module " + s, getName() + " has been " + s, 1));
             }

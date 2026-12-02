@@ -68,6 +68,7 @@ public class HUD extends Module {
     public final BooleanProperty showPotions = new BooleanProperty("Show Potions", false);
     public final BooleanProperty showKeystrokes = new BooleanProperty("Show Keystrokes", false);
     public final BooleanProperty showScoreboard = new BooleanProperty("Show Scoreboard", false);
+    public final BooleanProperty toggleNotifications = new BooleanProperty("Toggle Notifications", true);
     public final DoubleProperty backgroundOpacity = new DoubleProperty("Opacity", new DoubleValue(0, 100, 58, 1));
     public final BooleanProperty editPosition = new BooleanProperty("Edit Position", false);
 
