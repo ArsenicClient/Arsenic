@@ -93,21 +93,25 @@ public class BridgeAssist extends Module {
         return PLACE_DELAY;
     }
 
+    // LOW: run after modules that pin the body rotation (FreeLook), so event.getYaw/getPitch already hold it
     @RequiresPlayer
-    @EventLink
+    @EventLink(Priorities.LOW)
     public final Listener<EventSilentRotation> tickEvent = event -> {
         boolean wasSteering = steering;
         steering = false;
-        tick(event);
+        // the direction the body really faces: the camera, unless another module (FreeLook) has pinned it elsewhere
+        float refYaw = event.hasBeenModified() ? event.getYaw() : mc.thePlayer.rotationYaw;
+        float refPitch = event.hasBeenModified() ? event.getPitch() : mc.thePlayer.rotationPitch;
+        tick(event, refYaw, refPitch);
         // after a turn the rotation manager would keep re-mapping WASD to the turned body while it catches up,
         // which is felt in the air right after leaving the block; snap it back to the camera at once instead
         if (wasSteering && !steering && !mc.thePlayer.onGround) {
             event.setSpeed(180);
-            event.setYaw(mc.thePlayer.rotationYaw);
+            event.setYaw(refYaw);
         }
     };
 
-    private void tick(EventSilentRotation event) {
+    private void tick(EventSilentRotation event, float refYaw, float refPitch) {
         bridging = false;
         nudge = null;
         boolean placed = placedSinceTick;
@@ -137,7 +141,7 @@ public class BridgeAssist extends Module {
         }
 
         boolean looking = mc.gameSettings.keyBindBack.isKeyDown()
-                && mc.thePlayer.rotationPitch >= BRIDGE_PITCH;
+                && refPitch >= BRIDGE_PITCH;
         if (!looking) {
             presses.reset();
             lane.reset();
@@ -151,7 +155,7 @@ public class BridgeAssist extends Module {
         float forward = (mc.gameSettings.keyBindForward.isKeyDown() ? 1 : 0) - (mc.gameSettings.keyBindBack.isKeyDown() ? 1 : 0);
         float strafe = (mc.gameSettings.keyBindLeft.isKeyDown() ? 1 : 0) - (mc.gameSettings.keyBindRight.isKeyDown() ? 1 : 0);
         nudge = correctKeys.getValue()
-                ? lane.compute(forward, strafe, mc.thePlayer.rotationYaw, mc.thePlayer.posX, mc.thePlayer.posZ, true, LANE_DEAD)
+                ? lane.compute(forward, strafe, refYaw, mc.thePlayer.posX, mc.thePlayer.posZ, true, LANE_DEAD)
                 : null;
         if (nudge != null) {
             arrowForward = Math.signum(nudge[0] - forward);
@@ -164,14 +168,14 @@ public class BridgeAssist extends Module {
             in.moveForward /= in.moveScale;
             in.moveStrafe /= in.moveScale;
         }
-        boolean diagonal = SneakPresses.diagonal(forward, strafe, mc.thePlayer.rotationYaw);
+        boolean diagonal = SneakPresses.diagonal(forward, strafe, refYaw);
         // Safety is how many ticks ahead to shift, fractions included (0.5 checks half a tick of motion)
         presses.hardLead = safety.getValue().getInput();
         setSneak(presses.next(ticks -> ScaffoldCore.willFall(in, ScaffoldUtil.WORLD, ticks, FALL_MARGIN),
                 true, safety.getValue().getInput(), diagonal, placed));
         if (!smartMode.getValue())
             return;
-        float yaw = lane.steerYaw(forward, strafe, mc.thePlayer.rotationYaw, mc.thePlayer.rotationYaw, STEER_GAIN, STEER_MAX, 0, STEER_LIMIT);
+        float yaw = lane.steerYaw(forward, strafe, refYaw, refYaw, STEER_GAIN, STEER_MAX, 0, STEER_LIMIT);
         if (Float.isNaN(yaw))
             return;
         event.setSpeed(180);
