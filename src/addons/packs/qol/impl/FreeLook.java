@@ -11,7 +11,6 @@ import arsenic.module.ModuleInfo;
 import arsenic.module.ModuleTier;
 import arsenic.module.property.impl.BooleanProperty;
 import arsenic.utils.render.DrawUtils;
-import arsenic.utils.rotations.RotationUtils;
 import arsenic.utils.rotations.SilentRotationManager;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -69,13 +68,11 @@ public class FreeLook extends Module {
     @RequiresPlayer @EventLink
     public final Listener<EventSilentRotation> onRotation = event -> {
         if (!active) return;
-        boolean differs = Math.abs(RotationUtils.getYawDifference(event.getYaw(), yaw)) > 0.5f
-                || Math.abs(event.getPitch() - pitch) > 0.5f;
         event.setYaw(yaw);
         event.setPitch(pitch);
         event.setSpeed(180f);
         event.setSmoothing(false);
-        event.setBlockUserInput(differs);                                  // pas de clic dans la mauvaise direction
+        event.setBlockUserInput(false);                                    // les clics restent possibles pendant le free look
         event.setMovementFix(SilentRotationManager.MovementFix.STRICT);    // W = direction du corps, comme Lunar
     };
 
