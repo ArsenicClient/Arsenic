@@ -1,6 +1,7 @@
 package arsenic.runtime.hooks;
 
 import arsenic.event.impl.EventLook;
+import arsenic.utils.rotations.FreeCamera;
 import arsenic.event.impl.EventMove;
 import arsenic.main.Arsenic;
 import arsenic.module.impl.ghost.AimAssist;
@@ -33,6 +34,11 @@ public final class EntityHooks {
         self.moveFlying(e.getStrafe(), e.getForward(), e.getFriction());
         self.rotationYaw = cachedYawM;
         return true;
+    }
+
+    /** setAngles HEAD: while FreeLook is active the mouse turns its camera, not the player. @return true to cancel */
+    public static boolean setAnglesFreeCamera(Entity self, float yaw, float pitch) {
+        return FreeCamera.onMouseTurn(self, yaw, pitch);
     }
 
     /** setAngles HEAD: replaces the yaw argument. */
