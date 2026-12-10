@@ -26,6 +26,7 @@ import arsenic.module.impl.visual.custommainmenu.ScreenTransition;
 import arsenic.utils.render.ChamsRenderer;
 import arsenic.utils.render.capture.RenderTargets;
 import arsenic.utils.render.capture.SilentView;
+import arsenic.utils.rotations.FreeCamera;
 import com.google.common.base.Predicates;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
@@ -87,6 +88,20 @@ public final class RenderHooks {
 
     // ---- EntityRenderer ----
 
+    /** renderWorldPass HEAD: FreeLook draws the world from its own camera. */
+    public static void renderWorldPassHead(EntityRenderer self, int pass, float partialTicks, long finishTimeNano) {
+        if (SilentView.isRendering())
+            return;
+        FreeCamera.beginView();
+    }
+
+    /** renderWorldPass RETURN: the player gets the body's rotation back. */
+    public static void renderWorldPassReturn(EntityRenderer self, int pass, float partialTicks, long finishTimeNano) {
+        if (SilentView.isRendering())
+            return;
+        FreeCamera.endView();
+    }
+
     /** renderWorldPass, before the hand is drawn. */
     public static void renderWorldPassHand(EntityRenderer self, int pass, float partialTicks, long finishTimeNano) {
         if (SilentView.isRendering())
@@ -131,6 +146,7 @@ public final class RenderHooks {
 
     /** updateCameraAndRender HEAD. */
     public static void updateCameraAndRenderHead(EntityRenderer self, float partialTicks, long nanoTime) {
+        FreeCamera.endView(); // a frame that threw inside renderWorldPass must not leave the camera's angles on the player
         arsenic.utils.java.HitchWatchdog.beat();
         FrameProfiler.frameStart();
         RenderTargets.onFrameStart();
@@ -367,6 +383,7 @@ public final class RenderHooks {
         ChamsRenderer.pre(entity);
         if (entity != Minecraft.getMinecraft().thePlayer)
             return;
+        FreeCamera.modelBegin(entity);
         thirdPersonEvent = new EventRenderThirdPerson(entity.rotationYaw, entity.rotationPitch, entity.prevRotationYaw, entity.prevRotationPitch);
         Arsenic.getArsenic().getEventManager().post(thirdPersonEvent);
         if (!thirdPersonEvent.getAccepted())
@@ -388,14 +405,17 @@ public final class RenderHooks {
     /** doRender RETURN. */
     public static void doRenderReturn(RendererLivingEntity<?> self, EntityLivingBase entity, double x, double y, double z, float entityYaw, float partialTicks) {
         ChamsRenderer.post(entity);
-        if (entity != Minecraft.getMinecraft().thePlayer || thirdPersonEvent == null || !thirdPersonEvent.getAccepted())
+        if (entity != Minecraft.getMinecraft().thePlayer)
             return;
-        entity.rotationYawHead = cYawH;
-        entity.prevRotationYawHead = cPYawH;
-        entity.renderYawOffset = cYawO;
-        entity.prevRenderYawOffset = cPYawO;
-        entity.rotationPitch = cPitch;
-        entity.prevRotationPitch = cPPitch;
+        if (thirdPersonEvent != null && thirdPersonEvent.getAccepted()) {
+            entity.rotationYawHead = cYawH;
+            entity.prevRotationYawHead = cPYawH;
+            entity.renderYawOffset = cYawO;
+            entity.prevRenderYawOffset = cPYawO;
+            entity.rotationPitch = cPitch;
+            entity.prevRotationPitch = cPPitch;
+        }
+        FreeCamera.modelEnd(entity);
     }
 
     /** renderModel HEAD. */
