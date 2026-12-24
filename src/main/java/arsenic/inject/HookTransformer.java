@@ -198,6 +198,8 @@ public final class HookTransformer implements ClassFileTransformer {
 
         String entity = "entity/Entity";
         add(Kind.HEAD_CANCEL, entity, "moveFlying", "(FFF)V", ENTITY_HOOKS, "moveFlyingHead");
+        // first, so FreeLook's camera gets the raw mouse deltas before AimAssist rewrites them
+        add(Kind.HEAD_CANCEL, entity, "setAngles", "(FF)V", ENTITY_HOOKS, "setAnglesFreeCamera");
         add(Kind.ARG, entity, "setAngles", "(FF)V", ENTITY_HOOKS, "setAnglesYaw").index(0);
         add(Kind.ARG, entity, "setAngles", "(FF)V", ENTITY_HOOKS, "setAnglesPitch").index(1);
         // the hook changes the second Vec3 rayTrace stores, which is the result of getLook
@@ -213,6 +215,8 @@ public final class HookTransformer implements ClassFileTransformer {
         add(Kind.BEFORE_FIELD, er, "renderWorldPass", "(IFJ)V", RENDER_HOOKS, "renderWorldPassHand")
                 .ref(MC + er, "renderHand", "Z");
         add(Kind.HEAD, er, "renderWorld", "(FJ)V", RENDER_HOOKS, "renderWorldHead");
+        add(Kind.HEAD, er, "renderWorldPass", "(IFJ)V", RENDER_HOOKS, "renderWorldPassHead");
+        add(Kind.RETURN, er, "renderWorldPass", "(IFJ)V", RENDER_HOOKS, "renderWorldPassReturn");
         add(Kind.HEAD, er, "updateCameraAndRender", "(FJ)V", RENDER_HOOKS, "updateCameraAndRenderHead");
         add(Kind.AFTER_CALL, er, "updateCameraAndRender", "(FJ)V", RENDER_HOOKS, "afterRenderGameOverlay")
                 .ref(MC + "client/gui/GuiIngame", "renderGameOverlay", "(F)V");
