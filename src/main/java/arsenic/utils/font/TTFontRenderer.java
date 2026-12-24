@@ -252,11 +252,16 @@ public class TTFontRenderer implements IFontRenderer {
                     strikethrough = true;
                 else if (index == 19)
                     underlined = true;
-                else {
+                else if (index == 20) {
+                    // italic: the glyphs have no italic variant, and it must keep the current colour
+                } else if (index == 17) {
+                    // bold: same, it used to fall into the reset below and turn the rest of the text white
+                } else {
+                    // reset (§r): back to the colour the string was drawn with
                     obfuscated = false;
                     strikethrough = false;
                     underlined = false;
-                    GL11.glColor4d(1 / multiplier, 1 / multiplier, 1 / multiplier, a);
+                    GL11.glColor4f(r / multiplier, g / multiplier, b / multiplier, a);
                 }
                 continue;
             }
