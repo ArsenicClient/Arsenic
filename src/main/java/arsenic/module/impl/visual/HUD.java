@@ -54,7 +54,7 @@ import java.util.Set;
 import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
 
-@ModuleInfo(name = "HUD", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "HUD", description = "Shows the Arsenic HUD: module list, coordinates, keystrokes and more", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.QOL)
 public class HUD extends Module {
 
     public final EnumProperty<hMode> colorMode = new EnumProperty<>("Color Mode: ", hMode.THEME);
@@ -258,7 +258,7 @@ public class HUD extends Module {
             DrawUtils.drawRoundedRect(x0, row5, x0 + rowW, row5 + spaceH, 4.5f, 0xFFFFFFFF);
         }
         if (showScoreboard.getValue() && sidebarObjective() != null) {
-            float x1 = HudStyle.snap(sr.getScaledWidth() + scoreboard.x - scoreboard.width);
+            float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.x - scoreboard.width);
             float y1 = HudStyle.snap(scoreboard.y);
             DrawUtils.drawRoundedRect(x1, y1, x1 + scoreboard.width, y1 + scoreboard.height,
                     HudStyle.RADIUS_CARD, 0xFFFFFFFF);
@@ -332,7 +332,7 @@ public class HUD extends Module {
 
         FontRendererExtension<?> labelFr = HudStyle.label();
         ArrayListBackground bg = arraylistBackground.getValue();
-        float rightAnchor = HudStyle.snap(sr.getScaledWidth() + arrayList.x);
+        float rightAnchor = HudStyle.snap(HudStyle.hudWidth(sr) + arrayList.x);
         float topAnchor = HudStyle.snap(arrayList.y);
         int baseAlpha = surfaceAlpha();
 
@@ -830,7 +830,7 @@ public class HUD extends Module {
         scoreboard.width = (int) Math.ceil(w);
         scoreboard.height = (int) Math.ceil(h);
 
-        float x1 = HudStyle.snap(sr.getScaledWidth() + scoreboard.x - scoreboard.width);
+        float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.x - scoreboard.width);
         float y1 = HudStyle.snap(scoreboard.y);
         HudStyle.card(x1, y1, x1 + w, y1 + h, HudStyle.RADIUS_CARD, surfaceAlpha());
 

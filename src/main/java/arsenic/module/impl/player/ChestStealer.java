@@ -34,7 +34,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.concurrent.ThreadLocalRandom;
 
-@ModuleInfo(name = "ChestStealer", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "ChestStealer", description = "Empties chests into your inventory and can drop the junk", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class ChestStealer extends Module {
     public final DoubleProperty delay = new DoubleProperty("Delay (ms)", new DoubleValue(0, 500, 110, 10));
 

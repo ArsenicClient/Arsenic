@@ -43,6 +43,10 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     private boolean open, binding;
     private ModuleSource self;
     private PosInfo posInfo;
+    /** Modules with no settings (Cape, AutoWeapon, ...) have nothing to open: no chevron, header clicks do nothing. */
+    private boolean hasSettings;
+    /** Search rows show a small badge with the module's category; category rows do not. */
+    private final boolean showCategory;
 
     private final AnimationTimer openTimer = new AnimationTimer(UITheme.DUR_EXPAND, () -> open, TickMode.CUBIC);
     private float contentHeight;
@@ -73,12 +77,17 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     private final String name;
 
     public ModuleComponent(@NotNull Module self) {
-        this(ModuleSource.of(self));
+        this(ModuleSource.of(self), false);
     }
 
     public ModuleComponent(@NotNull ModuleSource self) {
+        this(self, false);
+    }
+
+    public ModuleComponent(@NotNull ModuleSource self, boolean showCategory) {
         this.self = self;
         this.name = self.getName();
+        this.showCategory = showCategory;
         buildContents();
     }
 
@@ -95,6 +104,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             allContents.add(component);
             groups.computeIfAbsent(property.getGroup(), g -> new ArrayList<>()).add(component);
         }
+        hasSettings = !self.getProperties().isEmpty();
         if (!groups.containsKey(selected))
             selected = groups.isEmpty() ? Group.MAIN : groups.keySet().iterator().next();
     }
@@ -165,9 +175,17 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
                 M3.alpha(enabledPct > 0.5f ? M3.primary() : M3.outlineVariant(), enabledPct > 0.5f ? 90 : 90));
 
         float chevronCx = x1 + pad * 1.1f;
-        chevronZoneX2 = chevronCx + pad;
-        int chevronColor = M3.alpha(M3.onSurfaceVariant(), (int) (160 + 85 * Math.max(hover, openPct)));
-        UITheme.chevron(chevronCx, midPointY, height * 0.22f, Math.max(1f, height * 0.045f), chevronColor, openPct);
+        float textX;
+        if (hasSettings) {
+            chevronZoneX2 = chevronCx + pad;
+            int chevronColor = M3.alpha(M3.onSurfaceVariant(), (int) (160 + 85 * Math.max(hover, openPct)));
+            UITheme.chevron(chevronCx, midPointY, height * 0.22f, Math.max(1f, height * 0.045f), chevronColor, openPct);
+            textX = chevronZoneX2 + pad * 0.3f;
+        } else {
+            // nothing to open: no arrow, and the name takes the space it frees
+            chevronZoneX2 = x1;
+            textX = x1 + pad;
+        }
 
         buttonComponent.updateComponent(posInfo, ri);
         toggleZoneX1 = Math.min(x2, buttonComponent.getTrackX1()) - pad * 0.5f;
@@ -198,7 +216,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         // in narrow rows the hover-only "Hide" chip is skipped when it would squeeze the name too much
         boolean roomForHide = true;
  if (!isHidden) {
-     float nameStart = chevronZoneX2 + pad * 0.3f;
+     float nameStart = textX;
             float hideW = ri.getFr().getWidth("Hide") + chipHeight * 0.84f;
      roomForHide = hiddenChipRight - hideW - pad * 0.4f - nameStart >= M3.label().getWidth(name) * 0.8f;
         }
@@ -215,10 +233,19 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             hiddenZoneX1 = hiddenZoneX2 = hiddenChipRight;
         }
 
-        float textX = chevronZoneX2 + pad * 0.3f;
         int titleColor = M3.mix(M3.onSurfaceVariant(), M3.primary(), enabledPct);
+        // search rows carry a small badge with the module's category, right of the name
+        float nameRight = hiddenZoneX1 - pad * 0.4f;
+        if (showCategory) {
+            arsenic.module.ModuleCategory category = self.getCategory();
+            if (category != null) {
+                float catW = UITheme.chip(ri.getFr(), category.getName(), nameRight, midPointY,
+                        chipHeight * 0.86f, M3.onSecondaryContainer(), M3.alpha(M3.secondaryContainer(), 215));
+                nameRight -= catW + pad * 0.4f;
+            }
+        }
         // the name stops before the chips / switch so nothing draws on top of it in narrow columns
- float nameRoom = hiddenZoneX1 - pad * 0.4f - textX;
+        float nameRoom = nameRight - textX;
         M3.label().drawString(fitName(name, nameRoom), textX, midPointY, titleColor, M3.label().CENTREY);
         RenderUtils.resetColorText();
 
@@ -326,18 +353,21 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     private long hoverSince;
     private boolean hintDismissed;
     private static final long HINT_DELAY_MS = 900;
-    private static final String HINT = "Click to configure. Toggle the switch. Click the key box to bind, right-click it for hold.";
 
-    /** The usage hint, once the header has been hovered a while without being clicked. */
+    /** The module's description, once the header has been hovered a while without being clicked. */
     private void queueHint(RenderInfo ri) {
         if (!hovered || hintDismissed || open || binding || hoverSince == 0
                 || System.currentTimeMillis() - hoverSince < HINT_DELAY_MS)
             return;
-        // below the header: above it, the first row's hint would be cut off by the content scissor
+        String description = self.getDescription();
+        if (description == null || description.trim().isEmpty())
+            return;
+        // below the header: above it, the first row's tooltip would be cut off by the content scissor
         final float cx = (x1 + x2) / 2f, bottom = y2 + 28f;
         final arsenic.utils.font.FontRendererExtension<?> fr = ri.getFr();
-        Arsenic.getArsenic().getClickGuiScreen().addToRenderLastList(() ->
-                arsenic.gui.design.M3Components.tooltip(fr, HINT, cx, bottom));
+        final String text = description.trim();
+        Arsenic.getArsenic().getClickGuiScreen().addToTooltipList(() ->
+                arsenic.gui.design.M3Components.tooltip(fr, text, cx, bottom));
     }
 
     @Override
@@ -425,6 +455,8 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     }
 
     private void toggleOpen() {
+        if (!hasSettings)
+            return;
         open = !open;
         SoundUtils.chordOpen();
         if (!open)

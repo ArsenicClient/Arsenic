@@ -4,6 +4,7 @@ import arsenic.event.bus.annotations.EventLink;
 import arsenic.event.impl.EventRenderWorldLast;
 import arsenic.event.impl.EventTick;
 import arsenic.gui.hud.HudElement;
+import arsenic.gui.hud.HudStyle;
 import arsenic.module.Module;
 import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
@@ -175,8 +176,9 @@ public class Crosshair extends Module {
 
         ScaledResolution sr = new ScaledResolution(mc);
         if (hud.x == UNPLACED || hud.y == UNPLACED) {
-            hud.x = (sr.getScaledWidth() - hud.width) / 2;
-            hud.y = (sr.getScaledHeight() - hud.height) / 2;
+            // HUD units, so the crosshair stays centred at any HUD scale
+            hud.x = Math.round((HudStyle.hudWidth(sr) - hud.width) / 2f);
+            hud.y = Math.round((HudStyle.hudHeight(sr) - hud.height) / 2f);
         }
         float cx = hud.x + hud.width / 2.0f;
         float cy = hud.y + hud.height / 2.0f;
@@ -188,6 +190,9 @@ public class Crosshair extends Module {
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
+        // coordinates are HUD units: scale them like the other HUD elements
+        float hudScale = HudStyle.hudScale();
+        GlStateManager.scale(hudScale, hudScale, 1f);
 
         GlStateManager.disableDepth();
         GlStateManager.disableLighting();

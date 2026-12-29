@@ -26,7 +26,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import org.lwjgl.input.Mouse;
 
-@ModuleInfo(name = "FastCake", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "FastCake", description = "Eats cake faster and can aim at nearby cake", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class FastCake extends Module {
 
     public final BooleanProperty autoAim = new BooleanProperty("Auto Aim", false);

@@ -153,8 +153,11 @@ refreshListing();
         this.targetScroll = Math.max(Math.min(0, this.targetScroll), -maxHeight);
     }
 
+    /** Empty room kept under the last row of a scrolled list, so the last setting clears the bottom edge. */
+    protected static final float SCROLL_BOTTOM_PADDING = 28f;
+
     public void subtractFromMaxScrollHeight(float f) {
-        maxHeight = maxHeight - f;
+        maxHeight = maxHeight - f + SCROLL_BOTTOM_PADDING;
         maxHeight = Math.max(0, maxHeight);
     }
 

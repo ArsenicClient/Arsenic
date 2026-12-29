@@ -40,6 +40,8 @@ public class ClickGuiScreen extends CustomGuiScreen {
 
     private ModuleCategoryComponent searchComponent;
     private final List<Runnable> renderLastList = new ArrayList<>();
+    /** Tooltips, drawn above everything and outside the list scissor so the list edge never cuts them. */
+    private final List<Runnable> tooltipList = new ArrayList<>();
     private ModuleCategoryComponent cmcc,prevCmcc;
     private IAlwaysClickable alwaysClickedComponent;
     private IAlwaysKeyboardInput alwaysKeyboardInput;
@@ -433,16 +435,15 @@ public class ClickGuiScreen extends CustomGuiScreen {
         }
 
         Hover.popClip();
-        // popups (dropdowns, colour pickers) draw last, so they also win the cursor over rows beneath
-        renderLastList.forEach(Runnable::run);
-        renderLastList.clear();
-
         ScissorUtils.endSubScissor();
         if (addonMode)
             addonPage.drawScrollbar(contentX2, contentY1, contentY2 - contentY1, ri);
         else
             cmcc.drawScrollbar(contentX2, contentY1, contentY2 - contentY1, ri);
         ScissorUtils.resetScissor();
+        // popups (dropdowns, colour pickers) draw after the list scissor ends, so the list border cannot cut them
+        renderLastList.forEach(Runnable::run);
+        renderLastList.clear();
 
         GlStateManager.popMatrix();
 
@@ -451,6 +452,10 @@ public class ClickGuiScreen extends CustomGuiScreen {
         if (addonMode)
             drawReloadButton(mouseX, mouseY);
         }
+
+        // tooltips float above the content and outside its scissor, so no list border cuts them
+        tooltipList.forEach(Runnable::run);
+        tooltipList.clear();
 
  Backdrop.overlay();
 
@@ -924,6 +929,11 @@ public class ClickGuiScreen extends CustomGuiScreen {
 
     public void addToRenderLastList(Runnable v) {
         renderLastList.add(v);
+    }
+
+    /** Tooltips are drawn last and outside the content scissor, so they are never cut off. */
+    public void addToTooltipList(Runnable v) {
+        tooltipList.add(v);
     }
 
     @Override

@@ -198,7 +198,7 @@ public class SearchComponent extends ModuleCategoryComponent implements IAlwaysK
     }
 
     private ModuleComponent moduleRow(Module module) {
-        return moduleRows.computeIfAbsent(module, ModuleComponent::new);
+        return moduleRows.computeIfAbsent(module, m -> new ModuleComponent(ModuleSource.of(m), true));
     }
 
     @Override

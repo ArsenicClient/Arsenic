@@ -39,7 +39,7 @@ import java.util.UUID;
  *
  * Singleplayer and LAN have no tab list, so the tab-based checks never run there.
  */
-@ModuleInfo(name = "AntiBot", category = ModuleCategory.CLIENT, hidden = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "AntiBot", description = "Filters fake players out of targeting, ESP and nametags", category = ModuleCategory.CLIENT, hidden = true, tier = ModuleTier.QOL)
 public class AntiBot extends Module {
 
     public static BooleanProperty nameChecks = new BooleanProperty("Name Checks", true),

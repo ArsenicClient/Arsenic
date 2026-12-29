@@ -16,7 +16,7 @@ import net.minecraft.client.settings.KeyBinding;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-@ModuleInfo(name = "AntiAFK", category = ModuleCategory.PLAYER, tier = ModuleTier.QOL)
+@ModuleInfo(name = "AntiAFK", description = "Moves and chats so servers do not kick you for being idle", category = ModuleCategory.PLAYER, tier = ModuleTier.QOL)
 public class AntiAFK extends Module {
     public final DoubleProperty delay = new DoubleProperty("Delay (s)", new DoubleValue(5, 300, 30, 1));
 

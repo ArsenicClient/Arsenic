@@ -7,7 +7,7 @@ import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
 import arsenic.utils.discord.DiscordRPCManager;
 
-@ModuleInfo(name = "DiscordRPC", category = ModuleCategory.CLIENT, hidden = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "DiscordRPC", description = "Shows what you are doing in Discord Rich Presence", category = ModuleCategory.CLIENT, hidden = true, tier = ModuleTier.QOL)
 public class DiscordRPCModule extends Module {
 
     private static final long APP_ID = 1508792693688369252L;

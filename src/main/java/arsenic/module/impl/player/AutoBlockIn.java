@@ -29,7 +29,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.*;
 import java.util.*;
-@ModuleInfo(name = "AutoBlockIn", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "AutoBlockIn", description = "Places blocks around you to wall yourself in", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class AutoBlockIn extends Module {
     public final DoubleProperty speed = new DoubleProperty("Speed", new DoubleValue(1, 20, 15, 1));
 

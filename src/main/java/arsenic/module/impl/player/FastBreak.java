@@ -14,7 +14,7 @@ import arsenic.module.property.impl.doubleproperty.DoubleValue;
 import net.minecraft.util.MovingObjectPosition;
 
 /** Gives block breaking a head start: skips most of the hit delay and tops up the mining progress. */
-@ModuleInfo(name = "FastBreak", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "FastBreak", description = "Breaks blocks faster than vanilla", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class FastBreak extends Module {
 
     /** Share of a block that counts as already mined once breaking has begun. */

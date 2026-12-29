@@ -45,7 +45,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayDeque;
 import java.util.Random;
 
-@ModuleInfo(name = "Scaffold", category = ModuleCategory.MOVEMENT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "Scaffold", description = "Places blocks under your feet as you walk", category = ModuleCategory.MOVEMENT, tier = ModuleTier.LEGIT)
 public class Scaffold extends Module {
 
     public final RangeProperty rotationSpeed = new RangeProperty("Rotation Speed", new RangeValue(1, 360, 180, 360, 1), SliderScale.LOG);
@@ -339,12 +339,12 @@ public class Scaffold extends Module {
 
         ScaledResolution sr = new ScaledResolution(mc);
         if (hud.x == -1 && blockCounterX == -1) {
-            hud.x = (sr.getScaledWidth() - w) / 2;
+            hud.x = Math.round((HudStyle.hudWidth(sr) - w) / 2f);
         } else if (blockCounterX != -1 && hud.x == -1) {
             hud.x = blockCounterX;
         }
         if (hud.y == -1 && blockCounterY == -1) {
-            hud.y = sr.getScaledHeight() - 48 - h;
+            hud.y = Math.round(HudStyle.hudHeight(sr) - 48 - h);
         } else if (blockCounterY != -1 && hud.y == -1) {
             hud.y = blockCounterY;
         }

@@ -32,7 +32,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import org.lwjgl.input.Mouse;
 
-@ModuleInfo(name = "Nuker", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "Nuker", description = "Breaks a chosen block around you automatically", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class Nuker extends Module {
 
     public final EnumProperty<TargetBlock> targetBlock = new EnumProperty<>("Block", TargetBlock.Wheat);

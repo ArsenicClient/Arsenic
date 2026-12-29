@@ -57,7 +57,17 @@ public final class EventBus<Event> implements Bus<Event> {
                         if (rp != null && !isPlayerLoaded()) return;
                         long start = FrameProfiler.start();
                         try {
-                            originalListener.call(event);
+                            // HUD elements (built-in and addon) draw at the HUD scale
+                            if (arsenic.gui.hud.HudStyle.scalesListener(subscriber, event)) {
+                                arsenic.gui.hud.HudStyle.pushScale();
+                                try {
+                                    originalListener.call(event);
+                                } finally {
+                                    arsenic.gui.hud.HudStyle.popScale();
+                                }
+                            } else {
+                                originalListener.call(event);
+                            }
                         } catch (Throwable t) {
                             EventErrors.report(subscriber, event, t);
                         } finally {

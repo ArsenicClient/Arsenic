@@ -45,7 +45,7 @@ import java.util.List;
 import java.util.Map;
 
 
-@ModuleInfo(name = "Esp", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "Esp", description = "Highlights players through walls with a health bar", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class ESP extends Module {
 
     public enum Mode {

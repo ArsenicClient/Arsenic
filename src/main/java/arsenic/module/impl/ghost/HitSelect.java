@@ -13,7 +13,7 @@ import arsenic.utils.timer.MSTimer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 
-@ModuleInfo(name = "HitSelect", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "HitSelect", description = "Chooses when to attack based on what the fight is doing", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
 public class HitSelect extends Module {
 
     public enum Mode {

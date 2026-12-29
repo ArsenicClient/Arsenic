@@ -90,7 +90,7 @@ import java.util.regex.Pattern;
  *  - friends everyone wearing a diamond chestplate
  *  - sends player chat messages to your desktop as notifications
  */
-@ModuleInfo(name = "AutoUber", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "AutoUber", description = "Keeps a Pit uberstreak alive: banks streaks, places insertions and fights", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class AutoUber extends Module {
 
     public final DoubleProperty oofStreak = new DoubleProperty("Oof Streak", new DoubleValue(50, 1000, 400, 10));

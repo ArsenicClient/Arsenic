@@ -12,7 +12,7 @@ import arsenic.module.property.impl.doubleproperty.DoubleProperty;
 import arsenic.module.property.impl.doubleproperty.DoubleValue;
 import net.minecraft.util.ChatComponentText;
 
-@ModuleInfo(name = "RageQuit", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "RageQuit", description = "Disconnects you when your health gets low", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class RageQuit extends Module {
 
     public final DoubleProperty health = new DoubleProperty("Health", new DoubleValue(1, 20, 6, 1));

@@ -16,7 +16,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.tileentity.TileEntityEnderChest;
 
-@ModuleInfo(name = "ChestESP", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "ChestESP", description = "Highlights chests and ender chests through walls", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class ChestESP extends Module {
 
     public final BooleanProperty chests = new BooleanProperty("Chests", true);

@@ -329,14 +329,69 @@ public final class M3Components {
         return y2 - yTop;
     }
 
-    /** A plain tooltip; draw after the content so it floats above. */
+    private static final float TOOLTIP_MAX_TEXT_W = 210f;
+
+    /** A themed tooltip bubble under a point, wrapped and kept inside the window; draw after the content so it floats above. */
     public static void tooltip(FontRendererExtension<?> fr, String text, float cx, float cyBottom) {
-        float pad = 8f;
-        float h = 24f;
-        float w = fr.getWidth(text) + pad * 2f;
-        float y2 = cyBottom;
-        DrawUtils.drawRoundedRect(cx - w / 2f, y2 - h, cx + w / 2f, y2, 4f, M3.inverseSurface());
-        fr.drawString(text, cx, y2 - h / 2f, M3.inverseOnSurface(), fr.CENTREX, fr.CENTREY);
+        if (text == null || text.trim().isEmpty())
+            return;
+        float padX = 9f, padY = 5.5f;
+        float lineH = fr.getHeight("Ag") + 1.5f;
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : text.trim().split("\\s+")) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (line.length() > 0 && fr.getWidth(candidate) > TOOLTIP_MAX_TEXT_W) {
+                lines.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(candidate);
+            }
+        }
+        if (line.length() > 0)
+            lines.add(line.toString());
+        if (lines.isEmpty())
+            return;
+        float textW = 0f;
+        for (String l : lines)
+            textW = Math.max(textW, fr.getWidth(l));
+        float w = textW + padX * 2f;
+        float h = lines.size() * lineH + padY * 2f;
+        float x1 = cx - w / 2f, x2 = x1 + w;
+        float y2 = cyBottom, y1 = y2 - h;
+
+        // keep it on screen: the fixed canvas has its own bounds, and a wide window can be larger than the canvas
+        Minecraft mc = Minecraft.getMinecraft();
+        float left, right, top, bottom;
+        if (arsenic.utils.render.GuiCanvas.isActive()) {
+            left = arsenic.utils.render.GuiCanvas.unitX(0f);
+            right = arsenic.utils.render.GuiCanvas.unitX(mc.displayWidth);
+            top = arsenic.utils.render.GuiCanvas.unitY(0f);
+            bottom = arsenic.utils.render.GuiCanvas.unitY(mc.displayHeight);
+        } else {
+            float sf = new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor();
+            left = 0f;
+            top = 0f;
+            right = mc.displayWidth / sf;
+            bottom = mc.displayHeight / sf;
+        }
+        float margin = 4f;
+        if (x1 < left + margin) { x1 = left + margin; x2 = x1 + w; }
+        if (x2 > right - margin) { x2 = right - margin; x1 = x2 - w; }
+        if (y2 > bottom - margin) { y2 = bottom - margin; y1 = y2 - h; }
+        if (y1 < top + margin) { y1 = top + margin; y2 = y1 + h; }
+
+        float r = 8f;
+        int shadow = GuiStyle.shadowAlpha(110);
+        if (shadow > 0)
+            DrawUtils.drawShadow(x1, y1, x2, y2, r, 5f, shadow);
+        DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, M3.alpha(M3.surfaceContainerHighest(), 248));
+        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, r, 1f, M3.alpha(M3.outline(), 150));
+        float ty = y1 + padY;
+        for (String l : lines) {
+            fr.drawString(l, (x1 + x2) / 2f, ty + lineH / 2f, M3.onSurface(), fr.CENTREX, fr.CENTREY);
+            ty += lineH;
+        }
         RenderUtils.resetColorText();
     }
 

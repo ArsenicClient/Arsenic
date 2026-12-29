@@ -13,7 +13,7 @@ import net.minecraft.network.play.client.C01PacketChatMessage;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@ModuleInfo(name = "ChatBypass", category = ModuleCategory.PLAYER, hidden = true, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "ChatBypass", description = "Bypasses chat filters on the server", category = ModuleCategory.PLAYER, hidden = true, tier = ModuleTier.LEGIT)
 public class ChatBypass extends Module {
 
     public final EnumProperty<Mode> mode = new EnumProperty<>("Mode", Mode.Filtered);
