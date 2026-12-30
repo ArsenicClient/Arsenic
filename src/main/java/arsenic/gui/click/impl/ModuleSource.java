@@ -4,6 +4,7 @@ import java.util.List;
 
 import arsenic.module.KeybindMode;
 import arsenic.module.Module;
+import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleTier;
 import arsenic.module.property.Property;
 
@@ -15,6 +16,9 @@ public interface ModuleSource {
     String getDescription();
 
     ModuleTier getTier();
+
+    /** The category the module is listed under, or null when it is not known (an addon that is not loaded). */
+    ModuleCategory getCategory();
 
     boolean isEnabled();
 
@@ -44,6 +48,9 @@ public interface ModuleSource {
 
             @Override
             public ModuleTier getTier() { return module.getTier(); }
+
+            @Override
+            public ModuleCategory getCategory() { return module.getCategory(); }
 
             @Override
             public boolean isEnabled() { return module.isEnabled(); }

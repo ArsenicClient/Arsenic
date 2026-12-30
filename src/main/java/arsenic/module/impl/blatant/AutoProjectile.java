@@ -33,7 +33,7 @@ import net.minecraft.util.Vec3;
  * this tick's movement packet), then the slot is held a few ticks and switched back. KillAura neither attacks nor
  * blocks while a throw is under way.
  */
-@ModuleInfo(name = "AutoProjectile", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "AutoProjectile", description = "Throws snowballs, eggs or rods at targets just out of KillAura reach", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
 public class AutoProjectile extends Module {
 
     public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(4, 10, 6, 0.5));

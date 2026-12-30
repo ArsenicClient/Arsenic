@@ -32,7 +32,7 @@ import net.minecraft.util.MovingObjectPosition;
  * knockback arrives we jump (a jump reset), and for the next few ticks we hit the closest enemy, because a sprinting
  * hit multiplies our own horizontal speed by 0.6. Hits only go out when the look ray really lands on the enemy.
  */
-@ModuleInfo(name = "Velocity", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "Velocity", description = "Cuts incoming knockback with legit jumps and hits", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
 public class Velocity extends Module {
 
     public enum Mode { Legit }

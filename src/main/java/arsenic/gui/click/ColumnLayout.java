@@ -42,6 +42,8 @@ public final class ColumnLayout {
     private static final float TOOLBAR_Y1 = 8f, TOOLBAR_H = 30f;
     private static final float PANELS_TOP = TOOLBAR_Y1 + TOOLBAR_H + 14f;
     private static final float ROW_GAP = 4f;
+    /** Empty room kept under the last row of a scrolled panel, so the last setting always clears the bottom edge. */
+    private static final float SCROLL_BOTTOM_PADDING = 28f;
     private static final float PANEL_GAP = 10f;
     private static final float SNAP = 7f;
     private static final float APPEARANCE_W = 340f;
@@ -499,8 +501,9 @@ public final class ColumnLayout {
       p.scroll += (p.targetScroll - p.scroll) * GuiStyle.scrollEase();
       if (Math.abs(p.targetScroll - p.scroll) < 0.5f)
           p.scroll = p.targetScroll;
-      float maxScroll = Math.max(0f, p.contentH + 8f - maxBody);
-      boolean bar = maxScroll > 0f;
+      // the scroll range is computed after measuring this frame's content; before that only the
+      // last measured height tells whether the scrollbar lane is needed
+      boolean bar = p.contentH + SCROLL_BOTTOM_PADDING - maxBody > 0f;
       // leave a lane for the scrollbar so it never covers the switches
       ModuleComponent.columnWidth = w - 10f - (bar ? 5f : 0f);
       PosInfo pi = new PosInfo(p.x + 5f, bodyTop + 4f + p.scroll);
@@ -508,8 +511,11 @@ public final class ColumnLayout {
       for (ModuleComponent row : shown)
           pi.moveY(row.updateComponent(pi, ri) + ROW_GAP);
       p.contentH = pi.getY() - start;
-      maxScroll = Math.max(0f, p.contentH + 8f - maxBody);
+      float maxScroll = Math.max(0f, p.contentH + SCROLL_BOTTOM_PADDING - maxBody);
+      // clamped only after measuring: clamping against the previous frame's height pulled the
+      // scroll back up every frame while an opened module was still growing
       p.targetScroll = MathUtils.clamp(p.targetScroll, -maxScroll, 0f);
+      p.scroll = MathUtils.clamp(p.scroll, -maxScroll, 0f);
       if (maxScroll > 0f)
           M3Components.scrollbar(x2 - 2f, y1 + 2f, y2 - y1 - 4f, maxScroll, p.scroll);
   }

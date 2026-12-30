@@ -376,7 +376,7 @@ public class AddonPageComponent {
     }
 
     public void subtractFromMaxScrollHeight(float f) {
-        maxHeight = Math.max(0, maxHeight - f);
+        maxHeight = Math.max(0, maxHeight - f + 28f);
         lastMaxScroll = maxHeight;
     }
 

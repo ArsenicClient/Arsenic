@@ -44,7 +44,7 @@ import java.util.Random;
  * off unless asked for, since a sprint jump leaves the least time to place. {@link TellyCore} decides the turns;
  * placement and aim are the same {@link ScaffoldCore} that {@link Scaffold} uses, with sneaking left out.
  */
-@ModuleInfo(name = "TellyScaffold", category = ModuleCategory.MOVEMENT, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "TellyScaffold", description = "Telly bridging: jumps and turns only to place while airborne", category = ModuleCategory.MOVEMENT, tier = ModuleTier.BLATANT)
 public class TellyScaffold extends Module {
 
     public enum Rotations {

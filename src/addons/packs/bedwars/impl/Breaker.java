@@ -35,7 +35,7 @@ import net.minecraft.util.Vec3;
  * BedWars bed breaker. Finds the nearest enemy bed, aims at it and mines it; if something is in the
  * way it mines whatever the line to the bed hits first instead. Your own bed (from BedwarsTracker) is skipped.
  */
-@ModuleInfo(name = "Breaker", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "Breaker", description = "Finds the nearest enemy bed, aims at it and mines it", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class Breaker extends Module {
 
     public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(3, 4.5, 4.5, 0.1));

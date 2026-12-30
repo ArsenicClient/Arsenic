@@ -36,7 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-@ModuleInfo(name = "Hitflick", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "Hitflick", description = "Flicks your aim away and back between hits", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
 public class Hitflick extends Module {
 
     public final EnumProperty<FlickDirection> direction = new EnumProperty<>("Direction", FlickDirection.Right);

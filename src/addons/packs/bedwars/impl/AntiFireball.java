@@ -22,7 +22,7 @@ import java.awt.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@ModuleInfo(name = "AntiFireball", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "AntiFireball", description = "Punches fireballs that fly toward you", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class AntiFireball extends Module {
 
     private static final double RANGE = 4.5;

@@ -24,7 +24,8 @@ public class HudEditorScreen extends GuiScreen {
 
     private final List<Element> elements = new ArrayList<>();
     private Element dragging;
-    private int dragOffsetX, dragOffsetY;
+    /** Where the cursor grabbed the element, in HUD units. */
+    private float dragGrabX, dragGrabY;
     private ScaledResolution sr;
 
     private final List<Float> activeGuidesX = new ArrayList<>();
@@ -48,13 +49,13 @@ public class HudEditorScreen extends GuiScreen {
         int height() { return h.height; }
 
         float x1(ScaledResolution sr) {
-            return h.rightAnchored ? sr.getScaledWidth() + h.x - h.width : h.x;
+            return h.rightAnchored ? HudStyle.hudWidth(sr) + h.x - h.width : h.x;
         }
 
         float y1() { return h.y; }
 
         void moveTo(ScaledResolution sr, float x, float y) {
-            h.x = Math.round(h.rightAnchored ? x + h.width - sr.getScaledWidth() : x);
+            h.x = Math.round(h.rightAnchored ? x + h.width - HudStyle.hudWidth(sr) : x);
             h.y = Math.round(y);
         }
     }
@@ -73,10 +74,11 @@ public class HudEditorScreen extends GuiScreen {
     }
 
     private void snapOnScreenElements() {
+        float hudW = HudStyle.hudWidth(sr), hudH = HudStyle.hudHeight(sr);
         for (Element e : elements) {
             float x1 = e.x1(sr), y1 = e.y1();
-            float clampedX = Math.max(-e.width() + 12, Math.min(width - 12, x1));
-            float clampedY = MathUtils.clamp(y1, 0, height - 12);
+            float clampedX = Math.max(-e.width() + 12, Math.min(hudW - 12, x1));
+            float clampedY = MathUtils.clamp(y1, 0, hudH - 12);
             if (clampedX != x1 || clampedY != y1)
                 e.moveTo(sr, clampedX, clampedY);
         }
@@ -96,9 +98,17 @@ public class HudEditorScreen extends GuiScreen {
         DrawUtils.drawRect(HudStyle.snap(width / 2f - onePx * 0.5f), 0, HudStyle.snap(width / 2f + onePx * 0.5f), height, centerGridCol);
 
         if (bodyFr != null && labelFr != null) {
-            for (Element e : elements)
-                drawElement(bodyFr, labelFr, e, mouseX, mouseY);
-            drawGuides();
+            // the elements are previewed at the HUD scale, in HUD units, like in game
+            HudStyle.pushScale();
+            try {
+                float scale = HudStyle.hudScale();
+                float hmx = mouseX / scale, hmy = mouseY / scale;
+                for (Element e : elements)
+                    drawElement(bodyFr, labelFr, e, hmx, hmy);
+                drawGuides();
+            } finally {
+                HudStyle.popScale();
+            }
             drawHeader(bodyFr, labelFr);
             drawButtons(labelFr, mouseX, mouseY);
         }
@@ -132,7 +142,7 @@ public class HudEditorScreen extends GuiScreen {
     }
 
     private void drawElement(FontRendererExtension<?> bodyFr, FontRendererExtension<?> labelFr,
-                             Element e, int mouseX, int mouseY) {
+                             Element e, float mouseX, float mouseY) {
         float x1 = HudStyle.snap(e.x1(sr));
         float y1 = HudStyle.snap(e.y1());
         float x2 = HudStyle.snap(x1 + e.width());
@@ -181,10 +191,11 @@ public class HudEditorScreen extends GuiScreen {
     private void drawGuides() {
         float onePx = 1f / Math.max(1f, HudStyle.scaleFactor());
         int guideCol = M3.alpha(M3.primary(), 210);
+        float hudW = HudStyle.hudWidth(sr), hudH = HudStyle.hudHeight(sr);
         for (float gx : activeGuidesX)
-            DrawUtils.drawRect(HudStyle.snap(gx - onePx * 0.5f), 0, HudStyle.snap(gx + onePx * 0.5f), height, guideCol);
+            DrawUtils.drawRect(HudStyle.snap(gx - onePx * 0.5f), 0, HudStyle.snap(gx + onePx * 0.5f), hudH, guideCol);
         for (float gy : activeGuidesY)
-            DrawUtils.drawRect(0, HudStyle.snap(gy - onePx * 0.5f), width, HudStyle.snap(gy + onePx * 0.5f), guideCol);
+            DrawUtils.drawRect(0, HudStyle.snap(gy - onePx * 0.5f), hudW, HudStyle.snap(gy + onePx * 0.5f), guideCol);
     }
 
     private void drawButtons(FontRendererExtension<?> labelFr, int mouseX, int mouseY) {
@@ -271,13 +282,15 @@ public class HudEditorScreen extends GuiScreen {
             return;
         }
 
+        float scale = HudStyle.hudScale();
+        float hmx = mouseX / scale, hmy = mouseY / scale;
         for (int i = elements.size() - 1; i >= 0; i--) {
             Element e = elements.get(i);
             float x1 = e.x1(sr), y1 = e.y1();
-            if (inside(mouseX, mouseY, x1, y1, x1 + e.width(), y1 + e.height())) {
+            if (inside(hmx, hmy, x1, y1, x1 + e.width(), y1 + e.height())) {
                 dragging = e;
-                dragOffsetX = (int) (mouseX - x1);
-                dragOffsetY = (int) (mouseY - y1);
+                dragGrabX = hmx - x1;
+                dragGrabY = hmy - y1;
                 return;
             }
         }
@@ -289,8 +302,9 @@ public class HudEditorScreen extends GuiScreen {
         if (dragging == null || clickedMouseButton != 0)
             return;
 
-        float targetX = mouseX - dragOffsetX;
-        float targetY = mouseY - dragOffsetY;
+        float scale = HudStyle.hudScale();
+        float targetX = mouseX / scale - dragGrabX;
+        float targetY = mouseY / scale - dragGrabY;
 
         activeGuidesX.clear();
         activeGuidesY.clear();
@@ -303,8 +317,9 @@ public class HudEditorScreen extends GuiScreen {
             targetY = Math.round(targetY / GRID) * (float) GRID;
         }
 
-        targetX = Math.max(-dragging.width() + 12, Math.min(width - 12, targetX));
-        targetY = MathUtils.clamp(targetY, 0, height - 12);
+        float hudW = HudStyle.hudWidth(sr), hudH = HudStyle.hudHeight(sr);
+        targetX = Math.max(-dragging.width() + 12, Math.min(hudW - 12, targetX));
+        targetY = MathUtils.clamp(targetY, 0, hudH - 12);
 
         dragging.moveTo(sr, targetX, targetY);
     }
@@ -334,9 +349,10 @@ public class HudEditorScreen extends GuiScreen {
 
     private List<Float> candidateXs(Element moving) {
         List<Float> list = new ArrayList<>();
+        float hudW = HudStyle.hudWidth(sr);
         list.add(0f);
-        list.add(width / 2f);
-        list.add((float) width);
+        list.add(hudW / 2f);
+        list.add(hudW);
         for (Element e : elements) {
             if (e == moving)
                 continue;
@@ -350,9 +366,10 @@ public class HudEditorScreen extends GuiScreen {
 
     private List<Float> candidateYs(Element moving) {
         List<Float> list = new ArrayList<>();
+        float hudH = HudStyle.hudHeight(sr);
         list.add(0f);
-        list.add(height / 2f);
-        list.add((float) height);
+        list.add(hudH / 2f);
+        list.add(hudH);
         for (Element e : elements) {
             if (e == moving)
                 continue;

@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 
 import static arsenic.utils.java.JavaUtils.autoCompleteHelper;
 
-@ModuleInfo(name = "AutoHunt", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "AutoHunt", description = "Chases and fights the player named with the hunt command", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class AutoHunt extends Module {
 
     public final BooleanProperty useKillAura = new BooleanProperty("Use KillAura", true);

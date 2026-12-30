@@ -17,7 +17,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.player.EntityPlayer;
 import org.lwjgl.opengl.GL11;
 
-@ModuleInfo(name = "Pointers", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "Pointers", description = "Draws arrows around your crosshair that point to nearby players", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class Arrows extends Module {
 
     @RequiresPlayer

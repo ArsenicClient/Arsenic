@@ -60,7 +60,7 @@ public class RotationView extends Module {
         if (labelFr == null || bodyFr == null)
             return;
 
-        int viewW = (int) (event.getSr().getScaledWidth() * size.getValue().getInput() / 100);
+        int viewW = (int) (HudStyle.hudWidth(event.getSr()) * size.getValue().getInput() / 100);
         int viewH = viewW * mc.displayHeight / mc.displayWidth;
         float pad = 3.5f;
         float footerH = 16f;

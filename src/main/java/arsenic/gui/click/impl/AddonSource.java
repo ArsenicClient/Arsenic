@@ -8,6 +8,7 @@ import arsenic.addon.AddonManager;
 import arsenic.main.Arsenic;
 import arsenic.module.KeybindMode;
 import arsenic.module.Module;
+import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleTier;
 import arsenic.module.property.Property;
 
@@ -58,6 +59,12 @@ final class AddonSource implements ModuleSource {
     public ModuleTier getTier() {
         Module module = module();
         return module != null ? module.getTier() : ModuleTier.LEGIT;
+    }
+
+    @Override
+    public ModuleCategory getCategory() {
+        Module module = module();
+        return module != null ? module.getCategory() : null;
     }
 
     @Override

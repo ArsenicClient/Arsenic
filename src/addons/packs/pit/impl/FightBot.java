@@ -21,7 +21,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 
-@ModuleInfo(name = "FightBot", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "FightBot", description = "Fights players near where you enabled it and walks back after each fight", category = ModuleCategory.PLAYER, tier = ModuleTier.BLATANT)
 public class FightBot extends Module {
 
     public final DoubleProperty chaseRange = new DoubleProperty("Chase Range", new DoubleValue(1, 30, 7, 0.5));

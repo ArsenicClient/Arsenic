@@ -51,7 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-@ModuleInfo(name = "BedPlates", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "BedPlates", description = "Shows the blocks under beds and their layers", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class BedPlates extends Module {
 
     public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(10, 100, 50, 5));

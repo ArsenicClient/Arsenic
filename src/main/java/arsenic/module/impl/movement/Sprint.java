@@ -10,7 +10,7 @@ import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
 import net.minecraft.client.settings.KeyBinding;
 
-@ModuleInfo(name = "Sprint", category = ModuleCategory.MOVEMENT, hidden = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "Sprint", description = "Keeps you sprinting whenever you can", category = ModuleCategory.MOVEMENT, hidden = true, tier = ModuleTier.QOL)
 public class Sprint extends Module {
 
     @RequiresPlayer

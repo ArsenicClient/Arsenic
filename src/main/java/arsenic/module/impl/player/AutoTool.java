@@ -14,7 +14,7 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.MovingObjectPosition;
 import org.lwjgl.input.Mouse;
 
-@ModuleInfo(name = "AutoTool",category = ModuleCategory.PLAYER, hidden = true, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "AutoTool", description = "Switches to the best tool for the block you are mining",category = ModuleCategory.PLAYER, hidden = true, tier = ModuleTier.LEGIT)
 public class AutoTool extends Module {
     public final BooleanProperty shiftOnly = new BooleanProperty("Shift Only", false);
 

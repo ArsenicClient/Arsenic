@@ -1,9 +1,12 @@
 package arsenic.gui.hud;
 
+import arsenic.event.impl.EventRender2D;
+import arsenic.event.impl.EventShader;
 import arsenic.gui.click.GuiStyle;
 import arsenic.gui.design.M3;
 import arsenic.gui.design.M3Icons;
 import arsenic.main.Arsenic;
+import arsenic.module.Module;
 import arsenic.utils.font.FontRendererExtension;
 import arsenic.utils.font.VanillaFontRenderer;
 import arsenic.utils.java.MathUtils;
@@ -12,6 +15,7 @@ import arsenic.utils.render.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Shared Material Design 3 + glass/tonal building blocks for all HUD elements and addons.
@@ -34,6 +38,64 @@ public final class HudStyle {
         if (DrawUtils.overrideScaleFactor > 0f)
             return DrawUtils.overrideScaleFactor;
         return new ScaledResolution(mc).getScaleFactor();
+    }
+
+    /** Zoom of the HUD elements, from the GUI appearance settings. */
+    public static float hudScale() {
+        try {
+            return GuiStyle.get().getHudScale();
+        } catch (Throwable t) {
+            return 1f;
+        }
+    }
+
+    /** Screen width in HUD units: the units HUD elements keep their positions and sizes in. */
+    public static float hudWidth(ScaledResolution sr) {
+        return sr.getScaledWidth() / hudScale();
+    }
+
+    /** Screen height in HUD units. */
+    public static float hudHeight(ScaledResolution sr) {
+        return sr.getScaledHeight() / hudScale();
+    }
+
+    private static float savedOverrideScale = -1f;
+    private static boolean scaleModeSwitched;
+
+    /**
+     * Scales everything drawn until {@link #popScale()} by the HUD scale around the top-left corner. HUD
+     * elements stay placed in HUD units (screen units divided by the scale) and get bigger or smaller.
+     * Also tells DrawUtils the real pixel size so rounded rects and their outlines stay crisp.
+     */
+    public static float pushScale() {
+        float s = hudScale();
+        savedOverrideScale = DrawUtils.overrideScaleFactor;
+        scaleModeSwitched = GL11.glGetInteger(GL11.GL_MATRIX_MODE) != GL11.GL_MODELVIEW;
+        if (scaleModeSwitched)
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GlStateManager.pushMatrix();
+        GlStateManager.scale(s, s, 1f);
+        float base = savedOverrideScale > 0f ? savedOverrideScale : new ScaledResolution(mc).getScaleFactor();
+        DrawUtils.overrideScaleFactor = base * s;
+        return s;
+    }
+
+    public static void popScale() {
+        DrawUtils.overrideScaleFactor = savedOverrideScale;
+        GlStateManager.popMatrix();
+        if (scaleModeSwitched)
+            GL11.glMatrixMode(GL11.GL_PROJECTION);
+        scaleModeSwitched = false;
+    }
+
+    /**
+     * True for the listeners that draw at the HUD scale: a HUD module's 2D and shader listeners (the
+     * modules that own at least one HUD element), so every HUD element, built-in or from an addon, and
+     * its blur/bloom mask scale together.
+     */
+    public static boolean scalesListener(Object owner, Object event) {
+        return owner instanceof Module && !((Module) owner).getHudElements().isEmpty()
+                && (event instanceof EventRender2D || event instanceof EventShader);
     }
 
     /** Snaps a GUI-unit coordinate to the nearest physical screen pixel at the current GUI scale. */

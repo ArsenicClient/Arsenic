@@ -17,7 +17,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
-@ModuleInfo(name = "PostProcessing",category = ModuleCategory.GUI, hidden = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "PostProcessing", description = "Blur and bloom effects for the menus and the HUD",category = ModuleCategory.GUI, hidden = true, tier = ModuleTier.QOL)
 public class PostProcessing extends Module {
     private static final int BLUR_ITERATIONS = 2;
     private static final int BLUR_OFFSET = 1;

@@ -19,7 +19,7 @@ import net.minecraft.item.ItemSword;
 import net.minecraft.item.ItemTool;
 import net.minecraft.util.MovingObjectPosition;
 
-@ModuleInfo(name = "AutoWeapon", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "AutoWeapon", description = "Switches to the best weapon when an enemy is in reach", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
 public class AutoWeapon extends Module {
 
     // Slot to return to once we stop looking at a player

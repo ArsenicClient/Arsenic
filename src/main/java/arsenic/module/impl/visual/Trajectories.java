@@ -24,7 +24,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.awt.Color;
 
-@ModuleInfo(name = "Trajectories", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "Trajectories", description = "Shows where your arrows and throwables will land", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class Trajectories extends Module {
 
     @EventLink

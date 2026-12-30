@@ -18,7 +18,7 @@ import net.minecraft.util.Vec3;
 
 import java.awt.*;
 
-@ModuleInfo(name = "Blink", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "Blink", description = "Holds your packets so you appear to stay in place", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class Blink extends Module {
 
     public final DoubleProperty doubleProperty = new DoubleProperty("Max Blink ticks", new DoubleValue(1, 20, 20, 1));

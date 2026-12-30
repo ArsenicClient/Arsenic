@@ -39,7 +39,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 
-@ModuleInfo(name = "Nametags", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "Nametags", description = "Redraws player nametags with health, distance, armor and enchants", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class Nametags extends Module {
 
     public final DoubleProperty scaleProperty = new DoubleProperty("Scale", new DoubleValue(0.5, 3.0, 1.0, 0.1));

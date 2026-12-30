@@ -56,6 +56,14 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
     private static final float SCALE_MIN = 0.7f, SCALE_MAX = 1.8f;
     private static final Object SCALE_KEY = new Object(), OPACITY_KEY = new Object();
 
+    /** The HUD zoom slider (sizes every HUD element, separate from the menu's own scale). */
+    private boolean hudScaleDragging;
+    private final AnimationTimer hudScaleGrabTimer =
+            new AnimationTimer(M3.DUR_FAST, () -> hudScaleDragging, TickMode.CUBIC);
+    private float hudScaleTrackX1, hudScaleTrackX2, hudScaleTrackY;
+    private static final float HUD_SCALE_MIN = 0.5f, HUD_SCALE_MAX = 1.5f;
+    private static final Object HUD_SCALE_KEY = new Object();
+
     /** The background shader opacity slider. */
     private boolean opacityDragging;
     private final AnimationTimer opacityGrabTimer =
@@ -219,6 +227,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         }
 
         y = drawScaleSlider(ri, x, y, rowW, mx, my);
+        y = drawHudScaleSlider(ri, x, y, rowW, mx, my);
 
         maxHeight = y - contentTop + BOTTOM_MARGIN;
     }
@@ -361,6 +370,40 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         }
         float grab = scaleGrabTimer.getPercent();
         float active = Math.max(grab, scaleHover ? 0.6f : 0f);
+        M3Components.sliderControl(trackX1, trackMidY, trackX2 - trackX1, pct, active);
+        return y + h + 4;
+    }
+
+    /** The HUD zoom: an M3 slider row that scales every HUD element and the HUD editor preview. */
+    private float drawHudScaleSlider(RenderInfo ri, float x, float y, float rowW, float mx, float my) {
+        float h = 56;
+        GuiStyle style = GuiStyle.get();
+        float trackX1 = x + 16, trackX2 = x + rowW - 16, trackMidY = y + h - 15;
+        hudScaleTrackX1 = trackX1 - 8;
+        hudScaleTrackX2 = trackX2 + 8;
+        hudScaleTrackY = trackMidY;
+
+        float value = style.getHudScale();
+        float pct = (value - HUD_SCALE_MIN) / (HUD_SCALE_MAX - HUD_SCALE_MIN);
+        boolean rowHover = Hover.test(HUD_SCALE_KEY, x, y, x + rowW, y + h);
+        int fill = hudScaleDragging || rowHover ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh();
+        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f, fill);
+        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, 1f, M3.alpha(M3.outlineVariant(), 120));
+
+        ri.getFr().drawString("HUD scale", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
+        ri.getFr().drawString("Size of HUD elements and the HUD editor", x + 16, y + 31,
+                M3.alpha(M3.onSurfaceVariant(), 205), ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
+        String val = Math.round(value * 100f) + " %";
+        ri.getFr().drawString(val, x + rowW - 16 - ri.getFr().getWidth(val), y + 16,
+                hudScaleDragging ? M3.primary() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
+
+        if (hudScaleDragging) {
+            Hover.suppress(true);
+            pct = MathUtils.clamp((mx - trackX1) / (trackX2 - trackX1), 0f, 1f);
+            style.setHudScale(HUD_SCALE_MIN + pct * (HUD_SCALE_MAX - HUD_SCALE_MIN));
+        }
+        float grab = hudScaleGrabTimer.getPercent();
+        float active = Math.max(grab, rowHover ? 0.6f : 0f);
         M3Components.sliderControl(trackX1, trackMidY, trackX2 - trackX1, pct, active);
         return y + h + 4;
     }
@@ -529,6 +572,12 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
             SoundUtils.chordSlider();
             return;
         }
+        if (mouseX >= hudScaleTrackX1 && mouseX <= hudScaleTrackX2
+                && mouseY >= hudScaleTrackY - 12 && mouseY <= hudScaleTrackY + 12) {
+            hudScaleDragging = true;
+            SoundUtils.chordSlider();
+            return;
+        }
         if (mouseX >= opacityTrackX1 && mouseX <= opacityTrackX2
                 && mouseY >= opacityTrackY - 12 && mouseY <= opacityTrackY + 12) {
             opacityDragging = true;
@@ -554,6 +603,10 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
             scaleDragging = false;
             Arsenic.getArsenic().getConfigManager().saveConfig();
             Arsenic.getArsenic().getClickGuiScreen().reapplyScale();
+        }
+        if (hudScaleDragging) {
+            hudScaleDragging = false;
+            Arsenic.getArsenic().getConfigManager().saveConfig();
         }
     }
 }

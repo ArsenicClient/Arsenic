@@ -20,7 +20,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-@ModuleInfo(name = "Radar", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "Radar", description = "Shows nearby players on a small radar", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class Radar extends Module {
 
     private static final int SIZE = 90;

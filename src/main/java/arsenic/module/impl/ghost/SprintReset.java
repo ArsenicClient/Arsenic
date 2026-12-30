@@ -16,7 +16,7 @@ import net.minecraft.entity.player.EntityPlayer;
 
 import static arsenic.utils.lag.LagManager.getPing;
 
-@ModuleInfo(name = "SprintReset",category = ModuleCategory.COMBAT, hidden = true, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "SprintReset", description = "Resets your sprint after a hit to deal more knockback",category = ModuleCategory.COMBAT, hidden = true, tier = ModuleTier.LEGIT)
 public class SprintReset extends Module {
     public int hurtTime = 1;
     public EntityPlayer target;

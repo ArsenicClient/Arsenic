@@ -49,7 +49,7 @@ import java.awt.Color;
  * and sound feedback) for the delay, so hits land against the older, closer position. Stops as soon as holding
  * would put the target farther than where they really are, on a teleport from the server, or on knockback.
  */
-@ModuleInfo(name = "Backtrack", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "Backtrack", description = "Holds the target's movements for a delay so hits land on a closer position", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
 public class BackTrack extends Module {
 
     private static final int COMBAT_WINDOW_TICKS = 20;

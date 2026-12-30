@@ -9,7 +9,7 @@ import arsenic.module.property.impl.rangeproperty.RangeProperty;
 import arsenic.module.property.impl.rangeproperty.RangeValue;
 import net.minecraft.item.ItemBlock;
 
-@ModuleInfo(name = "Fastplace", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "Fastplace", description = "Places blocks with less delay", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class FastPlace extends Module {
 
     public final RangeProperty ticks = new RangeProperty("Tick Delay", new RangeValue(0, 4, 0, 4,1));

@@ -34,7 +34,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
-@ModuleInfo(name = "BridgeAssist", category = ModuleCategory.MOVEMENT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "BridgeAssist", description = "Helps you bridge by sneaking and keeping your aim straight", category = ModuleCategory.MOVEMENT, tier = ModuleTier.LEGIT)
 public class BridgeAssist extends Module {
 
     private static final double BRIDGE_PITCH = 65.0;

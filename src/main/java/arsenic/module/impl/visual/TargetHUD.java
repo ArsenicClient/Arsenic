@@ -35,7 +35,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.HashMap;
 import java.util.Map;
 
-@ModuleInfo(name = "TargetHUD", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
+@ModuleInfo(name = "TargetHUD", description = "Shows the health, armor and distance of the player you are fighting", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
 public class TargetHUD extends Module {
 
     private static final int FACE_W = 156, FACE_H = 46;

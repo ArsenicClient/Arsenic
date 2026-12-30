@@ -51,7 +51,7 @@ import net.minecraft.util.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-@ModuleInfo(name = "KillAura", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
+@ModuleInfo(name = "KillAura", description = "Attacks players in range automatically with smooth rotations", category = ModuleCategory.COMBAT, tier = ModuleTier.BLATANT)
 public class KillAura extends Module {
 
     public RangeProperty speed = new RangeProperty("speed", new RangeValue(1, 360, 20, 50,1), SliderScale.LOG);

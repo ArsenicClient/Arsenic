@@ -23,7 +23,7 @@ import net.minecraft.item.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@ModuleInfo(name = "InvManager", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "InvManager", description = "Sorts chest loot into your inventory and drops unwanted items", category = ModuleCategory.PLAYER, tier = ModuleTier.LEGIT)
 public class InvManager extends Module {
     public final DoubleProperty delay = new DoubleProperty("Delay (ms)", new DoubleValue(0, 500, 110, 10));
     public final BooleanProperty dropItems = new BooleanProperty("Drop Items", true);

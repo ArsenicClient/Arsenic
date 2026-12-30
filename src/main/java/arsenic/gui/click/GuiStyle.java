@@ -111,6 +111,8 @@ public final class GuiStyle implements ISerializable {
     private Transition menuTransition;
     /** Extra zoom on the fixed GUI canvas: 1 is default, larger enlarges the whole menu. */
     private float clickGuiScale = 1f;
+    /** Zoom of the HUD elements: 1 is default, larger enlarges every HUD element. */
+    private float hudScale = 1f;
     /** Light M3 scheme instead of the dark one. */
     private boolean lightMode;
     /** GUI-tab background override: null follows the theme/preset, NONE turns it off, else that shader. */
@@ -276,6 +278,12 @@ public final class GuiStyle implements ISerializable {
 
     public void setClickGuiScale(float scale) {
         clickGuiScale = MathUtils.clamp(scale, 0.7f, 1.8f);
+    }
+
+    public float getHudScale() { return hudScale; }
+
+    public void setHudScale(float scale) {
+        hudScale = MathUtils.clamp(scale, 0.5f, 1.5f);
     }
 
     public Transition getMenuTransition() {
@@ -472,6 +480,7 @@ public final class GuiStyle implements ISerializable {
         obj.addProperty("customMenus", customMenus);
         obj.addProperty("menuTransition", menuTransition == null ? "" : menuTransition.name());
         obj.addProperty("clickGuiScale", clickGuiScale);
+        obj.addProperty("hudScale", hudScale);
         obj.addProperty("lightMode", lightMode);
         obj.addProperty("bgChoice", bgChoice == null ? "" : bgChoice.name());
         obj.addProperty("bgOpacity", bgOpacity);
@@ -526,6 +535,8 @@ public final class GuiStyle implements ISerializable {
             }
             if (obj.has("clickGuiScale"))
                 setClickGuiScale(obj.get("clickGuiScale").getAsFloat());
+            if (obj.has("hudScale"))
+                setHudScale(obj.get("hudScale").getAsFloat());
             if (obj.has("lightMode"))
                 lightMode = obj.get("lightMode").getAsBoolean();
             if (obj.has("bgChoice")) {
