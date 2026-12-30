@@ -42,9 +42,13 @@ public final class M3Components {
             DrawUtils.drawShadow(x1, y1, x2, y2, radius, GuiStyle.shadowSpread(22f * elevation), shadow);
         }
 
+        if (GuiStyle.liquid() && DrawUtils.drawLiquidGlass(x1, y1, x2, y2, radius,
+                GuiStyle.liquidTint(fill), 1f, light))
+            return;
+
         DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius, GuiStyle.glassify(fill));
 
-        if (GuiStyle.glassEnabled()) {
+        if (GuiStyle.glassEnabled() && !GuiStyle.liquid()) {
             float strength = GuiStyle.glassStrength() * (0.55f + 0.45f * elevation) * (light ? 0.8f : 1f);
             DrawUtils.drawGlassRect(x1, y1, x2, y2, radius,
                     M3.alpha(M3.primary(), light ? 10 : 16), 0xFFFFFFFF, strength);
@@ -55,6 +59,39 @@ public final class M3Components {
         if (elevation > 0.01f)
             DrawUtils.drawEdgeHighlight(x1, y1, x2, y2, radius, M3.primary(),
                     GuiStyle.edgeAlpha((int) (26 * elevation)));
+    }
+
+    /** A filled, outlined surface; with the Liquid Glass preset it is a refracting pane instead. */
+    public static void pane(float x1, float y1, float x2, float y2, float radius, int fill,
+            float outlineWidth, int outline) {
+        if (GuiStyle.liquid()) {
+            float opacity = Math.min(1f, (fill >>> 24) / 150f);
+            if (DrawUtils.drawLiquidGlass(x1, y1, x2, y2, radius, GuiStyle.liquidTint(fill), opacity, M3.isLight())) {
+                // the glass has its own rim, so only outlines that mean something (focus, error) stay
+                float accent = GuiStyle.accentAmount(outline);
+                if (accent > 0.01f)
+                    DrawUtils.drawRoundedOutline(x1, y1, x2, y2, radius, outlineWidth,
+                            M3.alpha(outline, (int) ((outline >>> 24) * 0.7f * accent)));
+                return;
+            }
+        }
+        DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius, fill);
+        if ((outline >>> 24) > 0)
+            DrawUtils.drawRoundedOutline(x1, y1, x2, y2, radius, outlineWidth, outline);
+    }
+
+    /** iOS style switch: a glass track that fills with the accent, and a white capsule knob. */
+    private static boolean liquidSwitch(float x1, float y1, float x2, float y2, float pct, float hover) {
+        int track = M3.mix(M3.isLight() ? 0xFFB8B8BE : 0xFF77777E, M3.primary(), pct);
+        if (!DrawUtils.drawLiquidGlass(x1, y1, x2, y2, (y2 - y1) / 2f,
+                M3.alpha(track, (int) (95 + 120 * pct)), 1f, M3.isLight()))
+            return false;
+        float h = y2 - y1, inset = h * 0.1f, knobH = h - inset * 2f, knobW = knobH * 1.35f;
+        float kx = x1 + inset + (x2 - x1 - inset * 2f - knobW) * pct;
+        DrawUtils.drawShadow(kx, y1 + inset, kx + knobW, y2 - inset, knobH / 2f, 2f, 60);
+        DrawUtils.drawRoundedRect(kx, y1 + inset, kx + knobW, y2 - inset, knobH / 2f,
+                M3.alpha(0xFFFFFFFF, (int) (235 + 20 * hover)));
+        return true;
     }
 
     public static void divider(float x1, float y, float x2) {
@@ -69,8 +106,8 @@ public final class M3Components {
             DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius,
                     M3.alpha(M3.surfaceContainerHighest(), (int) (120 * hover)));
         if (selected > 0.01f)
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius,
-                    M3.alpha(M3.secondaryContainer(), (int) (235 * selected)));
+            pane(x1, y1, x2, y2, radius,
+                    M3.alpha(GuiStyle.liquid() ? M3.primary() : M3.secondaryContainer(), (int) (235 * selected)), 1f, 0);
 
         int fg = M3.mix(M3.onSurfaceVariant(), M3.onSecondaryContainer(), selected);
         float pad = (y2 - y1) * 0.34f;
@@ -94,12 +131,8 @@ public final class M3Components {
                 ? M3.mix(M3.primaryContainer(), M3.primary(), hover * 0.28f)
                 : M3.alpha(M3.surfaceContainerHighest(), 150);
         int fg = filled ? M3.onPrimaryContainer() : M3.onSurface();
-        if (hover > 0.01f)
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius, M3.alpha(fill, 255));
-        else
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius, fill);
-        if (!filled)
-            DrawUtils.drawRoundedOutline(x1, y1, x2, y2, radius, 1f, M3.alpha(M3.outline(), 130));
+        pane(x1, y1, x2, y2, radius, hover > 0.01f ? M3.alpha(fill, 255) : fill, 1f,
+                filled ? 0 : M3.alpha(M3.outline(), 130));
         fr.drawString(label, (x1 + x2) / 2f, (y1 + y2) / 2f, fg, fr.CENTREX, fr.CENTREY);
         RenderUtils.resetColorText();
     }
@@ -115,6 +148,9 @@ public final class M3Components {
         float cy = y1 + height / 2f;
         float ty1 = cy - trackH / 2f;
         float radius = trackH / 2f;
+
+        if (GuiStyle.liquid() && liquidSwitch(x1, ty1, trackX2, ty1 + trackH, pct, hover))
+            return trackW;
 
         int track = M3.mix(M3.surfaceContainerHighest(), M3.primary(), pct);
         int fg = M3.mix(M3.outline(), M3.onPrimary(), pct);
@@ -202,9 +238,8 @@ public final class M3Components {
             DrawUtils.drawRoundedRect(cx - d, cy - d, cx + d, cy + d, r, M3.primary());
             M3Icons.drawCentered(M3Icons.CHECK, cx, cy, M3.onPrimary(), Math.min(0.78f, d / 12f));
         } else if (pct > 0.02f) {
-            DrawUtils.drawRoundedRect(cx - d, cy - d, cx + d, cy + d, r,
-                    M3.mix(M3.surface(), M3.primary(), pct));
-            DrawUtils.drawRoundedOutline(cx - d, cy - d, cx + d, cy + d, r,
+            pane(cx - d, cy - d, cx + d, cy + d, r,
+                    M3.mix(M3.surface(), M3.primary(), pct),
                     1.5f * (1f - pct) + 0.001f,
                     M3.mix(M3.onSurfaceVariant(), M3.primary(), pct));
             if (pct > 0.4f)
@@ -212,8 +247,7 @@ public final class M3Components {
                         M3.alpha(M3.onPrimary(), (int) (255 * MathUtils.clamp01((pct - 0.4f) * 2.5f))),
                         Math.min(0.78f, d / 12f));
         } else {
-            DrawUtils.drawRoundedRect(cx - size, cy - size, cx + size, cy + size, r, M3.surface());
-            DrawUtils.drawRoundedOutline(cx - size, cy - size, cx + size, cy + size, r, 1.5f,
+            pane(cx - size, cy - size, cx + size, cy + size, r, M3.surface(), 1.5f,
                     M3.mix(M3.onSurfaceVariant(), M3.primary(), hover));
         }
     }
@@ -385,8 +419,7 @@ public final class M3Components {
         int shadow = GuiStyle.shadowAlpha(110);
         if (shadow > 0)
             DrawUtils.drawShadow(x1, y1, x2, y2, r, 5f, shadow);
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, M3.alpha(M3.surfaceContainerHighest(), 248));
-        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, r, 1f, M3.alpha(M3.outline(), 150));
+        pane(x1, y1, x2, y2, r, M3.alpha(M3.surfaceContainerHighest(), 248), 1f, M3.alpha(M3.outline(), 150));
         float ty = y1 + padY;
         for (String l : lines) {
             fr.drawString(l, (x1 + x2) / 2f, ty + lineH / 2f, M3.onSurface(), fr.CENTREX, fr.CENTREY);

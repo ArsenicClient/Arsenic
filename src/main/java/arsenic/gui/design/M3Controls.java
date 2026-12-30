@@ -77,9 +77,8 @@ public final class M3Controls {
 
     /** Outlined dropdown/field container. {@code focus} 0..1 turns the outline primary. */
     public static void field(float x1, float y1, float x2, float y2, float radius, float hover, float focus) {
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius,
-                M3.mix(M3.surfaceContainerHigh(), M3.surfaceContainerHighest(), Math.max(hover * 0.6f, focus)));
-        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, radius, 1f,
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, radius,
+                M3.mix(M3.surfaceContainerHigh(), M3.surfaceContainerHighest(), Math.max(hover * 0.6f, focus)), 1f,
                 M3.mix(M3.alpha(M3.outline(), 150), M3.primary(), focus));
     }
 }

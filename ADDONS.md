@@ -2933,6 +2933,7 @@ public class DrawUtils extends UtilityClass {
     public static void drawBlurredShadow(float x1, float y1, float x2, float y2, float radius, float spread, int alpha, float dropY);
     public static void drawEdgeHighlight(float x1, float y1, float x2, float y2, float radius, int color, int alpha);
     public static void drawGlassRect(float x, float y, float x1, float y1, float radius, int filmColor, int rimColor, float strength);
+    /** Refractive glass over the captured backdrop (Liquid Glass preset). */ public static boolean drawLiquidGlass(float x, float y, float x1, float y1, float radius, int tint, float opacity, boolean light);
     public static void drawShaderRect(float x, float y, float width, float height, float radius, int c);
     public static void drawGradientRound(float x, float y, float width, float height, float radius, Color bottomLeft, Color topLeft, Color bottomRight, Color topRight);
     public static void drawBorderedRoundedRect(float x, float y, float x1, float y1, float radius, float borderSize, int borderC, int insideC);

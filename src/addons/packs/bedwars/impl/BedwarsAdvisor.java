@@ -121,7 +121,7 @@ public class BedwarsAdvisor extends Module {
         int width = Math.max(150, Math.max(mc.fontRendererObj.getStringWidth(shownArmor), Math.max(mc.fontRendererObj.getStringWidth(diamond), mc.fontRendererObj.getStringWidth(emerald))) + 12);
         int height = 6 + rows * 10;
         panel.setSize(width, height);
-        DrawUtils.drawRoundedRect(panel.x, panel.y, panel.x + width, panel.y + height, 5, 0x96121212);
+        arsenic.gui.design.M3Components.pane(panel.x, panel.y, panel.x + width, panel.y + height, 5, 0x96121212, 1f, 0);
         int y = panel.y + 4;
         if (!shownArmor.isEmpty()) {
             mc.fontRendererObj.drawStringWithShadow(shownArmor, panel.x + 6, y, 0xFFFFFFFF);

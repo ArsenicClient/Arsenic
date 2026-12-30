@@ -164,9 +164,8 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
                 if (showMenu) {
                     // the menu covers the rows below it, so it takes the cursor from them
                     Hover.test(menuKey, fieldX1, menuY1, x2, menuY2);
-                    DrawUtils.drawRoundedRect(fieldX1, menuY1, x2, menuY2, radius,
-                            M3.alpha(M3.surfaceContainerHighest(), (int) (255 * Math.min(1f, openPct * 1.5f))));
-                    DrawUtils.drawRoundedOutline(fieldX1, menuY1, x2, menuY2, radius, 1f,
+                    arsenic.gui.design.M3Components.pane(fieldX1, menuY1, x2, menuY2, radius,
+                            M3.alpha(M3.surfaceContainerHighest(), (int) (255 * Math.min(1f, openPct * 1.5f))), 1f,
                             M3.alpha(M3.outline(), (int) (150 * openPct)));
 
                     ScissorUtils.subScissor((int) fieldX1, (int) menuY1, (int) x2, (int) menuY2, 2);

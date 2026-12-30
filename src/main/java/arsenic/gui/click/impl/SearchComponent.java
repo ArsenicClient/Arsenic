@@ -80,15 +80,14 @@ public class SearchComponent extends ModuleCategoryComponent implements IAlwaysK
         float radius = (y2 - y1) / 2f;
 
         int fill = active ? M3.surfaceContainerHigh() : M3.alpha(M3.surfaceContainerHighest(), 210);
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, radius, fill);
-        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, radius, 1f,
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, radius, fill, 1f,
                 active ? M3.alpha(M3.primary(), 210)
                         : M3.alpha(M3.outlineVariant(), (int) (130 + 50 * hover)));
 
         float pad = (y2 - y1) * 0.34f;
         float iconSize = (y2 - y1) * 0.38f;
         M3Icons.drawLeft(M3Icons.SEARCH, x1 + pad * 0.85f, (y1 + y2) / 2f,
-                active ? M3.primary() : M3.onSurfaceVariant());
+                active ? M3.accentText() : M3.onSurfaceVariant());
 
         String text = inp.length() == 0
                 ? (active ? "Search modules and addons" : "Press / to search")

@@ -161,6 +161,11 @@ public final class HudStyle {
         }
         int baseTone = M3.mix(M3.surfaceContainerLow(), M3.surfaceContainer(), 0.45f);
         int fill = M3.alpha(baseTone, a);
+        if (GuiStyle.liquid() && DrawUtils.drawLiquidGlass(x1, y1, x2, y2, r,
+                GuiStyle.liquidTint(fill), a / 180f, M3.isLight())) {
+            resetGl();
+            return;
+        }
         DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, fill);
         float glass = GuiStyle.glassStrength() * 0.55f * (a / 255f);
         if (glass > 0.005f) {
@@ -179,9 +184,7 @@ public final class HudStyle {
         x2 = snap(x2);
         y2 = snap(y2);
         float r = Math.min(radius, Math.min(x2 - x1, y2 - y1) / 2f);
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, fill);
-        if ((outlineColor >>> 24) > 0)
-            DrawUtils.drawRoundedOutline(x1, y1, x2, y2, r, 1f, outlineColor);
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, r, fill, 1f, outlineColor);
         resetGl();
     }
 
@@ -196,7 +199,7 @@ public final class HudStyle {
         float y2 = snap(y1 + size);
         float r = Math.min(radius, size / 2f);
         if ((bgColor >>> 24) > 0)
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, bgColor);
+            arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, r, bgColor, 1f, 0);
         float boxCx = (x1 + x2) / 2f;
         float boxCy = (y1 + y2) / 2f;
         M3Icons.drawCentered(glyph, boxCx, boxCy, fgColor, 0.85f);
@@ -216,7 +219,7 @@ public final class HudStyle {
         float y2 = snap(y1 + height);
         float r = (y2 - y1) / 2f;
         if ((bgColor >>> 24) > 0)
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, bgColor);
+            arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, r, bgColor, 1f, 0);
         float boxCx = (x1 + x2) / 2f;
         float boxCy = (y1 + y2) / 2f;
         fr.drawString(text, boxCx, boxCy, fgColor, fr.CENTREX, fr.CENTREY);
@@ -242,7 +245,7 @@ public final class HudStyle {
         float y2 = snap(y1 + height);
         float r = (y2 - y1) / 2f;
         if ((bgColor >>> 24) > 0)
-            DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, bgColor);
+            arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, r, bgColor, 1f, 0);
         float boxCx = (x1 + x2) / 2f;
         float boxCy = (y1 + y2) / 2f;
         fr.drawString(text, boxCx, boxCy, fgColor, fr.CENTREX, fr.CENTREY);

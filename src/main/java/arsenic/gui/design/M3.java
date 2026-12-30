@@ -57,11 +57,11 @@ public final class M3 {
     public static int primary() { return colors().primary; }
     public static int onPrimary() { return colors().onPrimary; }
     public static int primaryContainer() { return colors().primaryContainer; }
-    public static int onPrimaryContainer() { return colors().onPrimaryContainer; }
+    public static int onPrimaryContainer() { return onGlass(colors().onPrimaryContainer, 1f); }
     public static int secondary() { return colors().secondary; }
     public static int onSecondary() { return colors().onSecondary; }
     public static int secondaryContainer() { return colors().secondaryContainer; }
-    public static int onSecondaryContainer() { return colors().onSecondaryContainer; }
+    public static int onSecondaryContainer() { return onGlass(colors().onSecondaryContainer, 1f); }
     public static int tertiary() { return colors().tertiary; }
     public static int onTertiary() { return colors().onTertiary; }
     public static int tertiaryContainer() { return colors().tertiaryContainer; }
@@ -73,8 +73,16 @@ public final class M3 {
     public static int surfaceContainerHigh() { return colors().surfaceContainerHigh; }
     public static int surfaceVariant() { return colors().surfaceVariant; }
     public static int surfaceContainerHighest() { return colors().surfaceContainerHighest; }
-    public static int onSurface() { return colors().onSurface; }
-    public static int onSurfaceVariant() { return colors().onSurfaceVariant; }
+    public static int onSurface() { return onGlass(colors().onSurface, 1f); }
+    public static int onSurfaceVariant() { return onGlass(colors().onSurfaceVariant, 0.7f); }
+
+    /** Accent coloured text; on Liquid Glass it is neutral, since the pane itself may carry the accent. */
+    public static int accentText() { return onGlass(colors().primary, 1f); }
+
+    /** With the Liquid Glass preset, pulls a text colour towards white (black in light mode). */
+    private static int onGlass(int color, float amount) {
+        return arsenic.gui.click.GuiStyle.liquid() ? mix(color, isLight() ? 0xFF111114 : 0xFFFFFFFF, amount) : color;
+    }
     public static int outline() { return colors().outline; }
     public static int outlineVariant() { return colors().outlineVariant; }
     public static int error() { return colors().error; }

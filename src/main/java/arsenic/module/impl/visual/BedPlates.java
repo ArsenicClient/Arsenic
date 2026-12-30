@@ -192,6 +192,7 @@ public class BedPlates extends Module {
     @EventLink
     public final Listener<EventRenderWorldLast> onRender = event -> {
         if (bedCache.isEmpty()) return;
+        arsenic.utils.render.shader.LiquidGlass.captureScene();
 
         IMixinRenderManager rm = (IMixinRenderManager) mc.getRenderManager();
         double rx = rm.getRenderPosX();
@@ -277,9 +278,8 @@ public class BedPlates extends Module {
             float x1 = -cardW / 2f;
             float y1 = -cardH / 2f;
 
-            DrawUtils.drawRoundedRect(x1, y1, x1 + cardW, y1 + cardH, 5.5f,
-                    M3.alpha(M3.surfaceContainerLow(), 220));
-            DrawUtils.drawRoundedOutline(x1, y1, x1 + cardW, y1 + cardH, 5.5f, 1f,
+            arsenic.gui.design.M3Components.pane(x1, y1, x1 + cardW, y1 + cardH, 5.5f,
+                    M3.alpha(M3.surfaceContainerLow(), 220), 1f,
                     M3.alpha(M3.error(), 175));
             DrawUtils.drawCircle(x1 + padX + 1.5f, 0f, 2f, M3.error());
             labelFr.drawString(text, x1 + padX + dotGap, 0f, M3.error(), labelFr.CENTREY);
@@ -293,9 +293,8 @@ public class BedPlates extends Module {
             float x1 = -cardW / 2f;
             float y1 = -cardH / 2f;
 
-            DrawUtils.drawRoundedRect(x1, y1, x1 + cardW, y1 + cardH, 6f,
-                    M3.alpha(M3.surfaceContainerLow(), 225));
-            DrawUtils.drawRoundedOutline(x1, y1, x1 + cardW, y1 + cardH, 6f, 1f,
+            arsenic.gui.design.M3Components.pane(x1, y1, x1 + cardW, y1 + cardH, 6f,
+                    M3.alpha(M3.surfaceContainerLow(), 225), 1f,
                     M3.alpha(M3.outlineVariant(), 145));
 
             float startX = -totalSlotsW / 2f;

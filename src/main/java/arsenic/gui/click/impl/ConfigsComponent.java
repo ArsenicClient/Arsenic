@@ -271,9 +271,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
             return y + h + 12;
         float pct = age > STATUS_MS - 600 ? (STATUS_MS - age) / 600f : 1f;
         int tint = s.error ? M3.error() : M3.primary();
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 11f,
-                UITheme.alpha(UITheme.mix(M3.surfaceContainerHigh(), tint, 0.22f), pct));
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 11f, 1f, UITheme.alpha(tint, pct * 0.45f));
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 11f,
+                UITheme.alpha(UITheme.mix(M3.surfaceContainerHigh(), tint, 0.22f), pct), 1f, UITheme.alpha(tint, pct * 0.45f));
         M3Icons.drawLeft(s.error ? M3Icons.ERROR : M3Icons.CHECK, x + 12, y + h / 2f,
                 UITheme.alpha(tint, pct));
         ri.getFr().drawString(ellipsize(ri.getFr(), s.text, w - 48, 1f), x + 36, y + h / 2f,
@@ -292,9 +291,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         y += 16;
 
         float cardH = 56;
-        DrawUtils.drawRoundedRect(x, y, x + w, y + cardH, 14f,
-                UITheme.mix(M3.surfaceContainerHigh(), M3.secondaryContainer(), 0.45f));
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + cardH, 14f, 1f, M3.alpha(M3.primary(), 150));
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + cardH, 14f,
+                UITheme.mix(M3.surfaceContainerHigh(), M3.secondaryContainer(), 0.45f), 1f, M3.alpha(M3.primary(), 150));
         UITheme.accentBar(x, y + 10, x + 3, y + cardH - 10, 12f, 1f);
 
         float bh = 24;
@@ -355,9 +353,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         float h = 46;
         boolean hovered = hover(ri, x, y, x + w, y + h);
         boolean on = configManager.isAutoSave();
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 12f,
-                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 12f, 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 12f,
+                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh(), 1f,
                 hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120));
         ri.getFr().drawString("Auto-save", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
         ri.getFr().drawString(on ? "Saves the selected config after every change"
@@ -384,8 +381,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
 
         int fill = active ? UITheme.mix(M3.surfaceContainerHigh(), M3.secondaryContainer(), 0.62f)
                 : (hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 12f, fill);
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 12f, 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 12f, fill, 1f,
                 active ? UITheme.alpha(M3.primary(), 160)
                        : (hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120)));
 
@@ -480,9 +476,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     private float drawOnlineRow(RenderInfo ri, OnlineConfig config, float x, float y, float w) {
         float h = 46;
         boolean hovered = rowHover(x, y, x + w, y + h);
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 12f,
-                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 12f, 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 12f,
+                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh(), 1f,
                 hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120));
 
         float bh = 24, by = y + (h - bh) / 2f;
@@ -558,8 +553,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     private void drawField(RenderInfo ri, Field field, float x, float y, float w, float h) {
         boolean isFocused = focused == field;
         boolean hovered = hover(ri, x, y, x + w, y + h);
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 10f, M3.surfaceContainerLow());
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 10f, isFocused ? 1.5f : 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 10f, M3.surfaceContainerLow(), isFocused ? 1.5f : 1f,
                 isFocused ? UITheme.alpha(UITheme.accent(), 230)
                           : (hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120)));
 

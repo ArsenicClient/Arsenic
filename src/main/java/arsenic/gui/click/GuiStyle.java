@@ -47,7 +47,13 @@ public final class GuiStyle implements ISerializable {
                 true, BgShader.FIRESTORM, 45, 1f,
                 true, 1f, 55f,
                 true, 100, 100, 100,
-                true, true, Transition.BURN, 0.7f, LogoMode.CLASSIC);
+                true, true, Transition.BURN, 0.7f, LogoMode.CLASSIC),
+
+        LIQUID("Liquid Glass", "Clear glass that bends the world behind it",
+                false, BgShader.AURORA, 0, 1f,
+                true, 1f, 30f,
+                true, 70, 100, 0,
+                false, true, Transition.SCALE, 0.35f, LogoMode.MODERN);
 
         public final String label, description;
 
@@ -428,6 +434,41 @@ public final class GuiStyle implements ISerializable {
     public static float scrollEase() { return 1f - (float) Math.exp(-frameDt * 9.75f); }
 
     public static boolean glassEnabled() { return p().glass; }
+
+    /** True with the Liquid Glass preset, whose panels refract the backdrop. */
+    public static boolean liquid() { return p() == Preset.LIQUID; }
+
+    /** 0 for a grey surface tone, 1 for a clearly coloured one. */
+    public static float accentAmount(int argb) {
+        int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        int chroma = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+        return MathUtils.clamp((chroma - 35) / 60f, 0f, 1f);
+    }
+
+    /** The pane tint for a surface colour: neutral for surfaces, coloured glass for accents. */
+    public static int liquidTint(int argb) {
+        float accent = accentAmount(argb);
+        int neutral = INSTANCE.lightMode ? 0xFFFFFFFF : 0xFF1C1C1E;
+        int rgb = arsenic.gui.design.M3.mix(argb | 0xFF000000, neutral, 0.8f * (1f - accent));
+        int alpha = (int) ((argb >>> 24) * (0.30f + 0.15f * accent));
+        return (alpha << 24) | readableTint(rgb & 0x00FFFFFF);
+    }
+
+    private static final java.util.Map<Integer, Integer> READABLE_TINTS = new java.util.HashMap<>();
+
+    /** Deepens (or lightens, in light mode) a glass colour until the text on it stands out. */
+    private static int readableTint(int rgb) {
+        boolean light = INSTANCE.lightMode;
+        int key = light ? rgb | 0x01000000 : rgb;
+ Integer tint = READABLE_TINTS.get(key);
+ if (tint == null) {
+            if (READABLE_TINTS.size() > 1024)
+  READABLE_TINTS.clear();
+     tint = arsenic.gui.themes.Contrast.ensure(rgb, new int[]{light ? 0x111114 : 0xFFFFFF}, 9.0) & 0x00FFFFFF;
+     READABLE_TINTS.put(key, tint);
+ }
+        return tint;
+    }
 
     public static float glassStrength() { return p().glass ? p().glassStrength : 0f; }
 

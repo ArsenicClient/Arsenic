@@ -24,7 +24,7 @@ public final class Backdrop {
         if (Wallpaper.isActive() && Wallpaper.ready()) {
      // a see-through wallpaper sits on top of the usual blurred, dimmed world
      if (GuiStyle.get().getWallpaperOpacity() < 100) {
-  if (GuiStyle.get().isWorldBlur())
+                if (drawsWorld())
       blur();
   scrim();
      }
@@ -32,7 +32,7 @@ public final class Backdrop {
      shader();
      return;
         }
-        if (GuiStyle.get().isWorldBlur())
+        if (drawsWorld())
      blur();
         scrim();
  shader();
@@ -53,12 +53,22 @@ public final class Backdrop {
         }
     }
 
+    /** Liquid Glass always needs the world in the GUI's own framebuffer, or there is nothing to refract. */
+    private static boolean drawsWorld() {
+        GuiStyle style = GuiStyle.get();
+        return GuiStyle.liquid() || style.isWorldBlur();
+    }
+
     private static void blur() {
         if (System.currentTimeMillis() < blurRetryAt)
             return;
         try {
             RenderUtils.resetColor();
-            KawaseBlur.renderBlurFull(3, 2);
+            // the liquid panes frost what is behind them themselves; around them the world stays readable
+            if (GuiStyle.liquid())
+                KawaseBlur.renderBlurFull(1, 0);
+            else
+                KawaseBlur.renderBlurFull(3, 2);
         } catch (Throwable t) {
             blurRetryAt = System.currentTimeMillis() + 2000L;
         } finally {
@@ -113,10 +123,11 @@ public final class Backdrop {
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlStateManager.shadeModel(GL11.GL_SMOOTH);
             GL11.glBegin(GL11.GL_QUADS);
-            GL11.glColor4f(r, g, b, top);
+            float dim = GuiStyle.liquid() ? 0.12f : 1f;
+            GL11.glColor4f(r, g, b, top * dim);
             GL11.glVertex2f(0f, 0f);
             GL11.glVertex2f(width, 0f);
-            GL11.glColor4f(r, g, b, bottom);
+            GL11.glColor4f(r, g, b, bottom * dim);
             GL11.glVertex2f(width, height);
             GL11.glVertex2f(0f, height);
             GL11.glEnd();

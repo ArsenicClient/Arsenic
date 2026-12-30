@@ -175,11 +175,12 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             fill = M3.mix(fill, M3.primaryContainer(), enabledPct * 0.20f);
         if (narrow)
             fill = M3.mix(fill, M3.primary(), enabledPct * 0.22f);
-        DrawUtils.drawRoundedRect(x1, y1, x2, cardY2, radius, fill);
+        if (arsenic.gui.click.GuiStyle.liquid())
+            fill = M3.mix(fill, M3.primary(), enabledPct * 0.65f);
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, cardY2, radius, fill, 1f,
+                M3.alpha(enabledPct > 0.5f ? M3.primary() : M3.outlineVariant(), enabledPct > 0.5f ? 90 : 90));
         if (narrow && enabledPct > 0.01f)
             DrawUtils.drawRoundedRect(x1 + 1f, y1 + 4f, x1 + 3.5f, y2 - 4f, 1.2f, M3.alpha(M3.primary(), (int) (255 * enabledPct)));
-        DrawUtils.drawRoundedOutline(x1, y1, x2, cardY2, radius, 1f,
-                M3.alpha(enabledPct > 0.5f ? M3.primary() : M3.outlineVariant(), enabledPct > 0.5f ? 90 : 90));
 
         float chevronCx = x1 + pad * 1.1f;
         float textX;
@@ -259,7 +260,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             hiddenZoneX1 = hiddenZoneX2 = hiddenChipRight;
         }
 
-        int titleColor = M3.mix(M3.onSurfaceVariant(), M3.primary(), enabledPct);
+        int titleColor = M3.mix(M3.onSurfaceVariant(), M3.accentText(), enabledPct);
         // search rows carry a small badge with the module's category, right of the name
         float nameRight = hiddenZoneX1 - (narrow ? 3f : pad * 0.4f);
         if (showCategory) {

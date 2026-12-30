@@ -179,7 +179,7 @@ public final class UITheme {
         float x1 = rightX - w;
         float y1 = centreY - height / 2f;
         float y2 = centreY + height / 2f;
-        DrawUtils.drawRoundedRect(x1, y1, rightX, y2, radiusChip(height), fillColor);
+        arsenic.gui.design.M3Components.pane(x1, y1, rightX, y2, radiusChip(height), fillColor, 1f, 0);
         fr.drawString(text, x1 + padding, centreY, textColor, fr.CENTREY);
         return w;
     }

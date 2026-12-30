@@ -219,8 +219,7 @@ public class HudEditorScreen extends GuiScreen {
             float pillH = 13f;
             int pillBg = active ? M3.primaryContainer() : M3.alpha(M3.surfaceContainerHigh(), 235);
             int pillFg = active ? M3.onPrimaryContainer() : M3.onSurface();
-            DrawUtils.drawRoundedRect(cx - pillW / 2f, cy - pillH / 2f, cx + pillW / 2f, cy + pillH / 2f, pillH / 2f, pillBg);
-            DrawUtils.drawRoundedOutline(cx - pillW / 2f, cy - pillH / 2f, cx + pillW / 2f, cy + pillH / 2f, pillH / 2f, 1f,
+            arsenic.gui.design.M3Components.pane(cx - pillW / 2f, cy - pillH / 2f, cx + pillW / 2f, cy + pillH / 2f, pillH / 2f, pillBg, 1f,
                     M3.alpha(M3.primary(), active ? 180 : 90));
             labelFr.drawString(e.label, cx, cy, pillFg, labelFr.CENTREX, labelFr.CENTREY);
         }
@@ -234,7 +233,7 @@ public class HudEditorScreen extends GuiScreen {
             float chipY = y2 + 4f + ch / 2f;
             DrawUtils.drawRoundedRect(cx - cw / 2f, chipY - ch / 2f, cx + cw / 2f, chipY + ch / 2f, ch / 2f,
                     M3.alpha(M3.surfaceContainerHigh(), 235));
-            bodyFr.drawString(coords, cx, chipY, M3.primary(), bodyFr.CENTREX, bodyFr.CENTREY);
+            bodyFr.drawString(coords, cx, chipY, M3.accentText(), bodyFr.CENTREX, bodyFr.CENTREY);
         }
         HudStyle.resetGl();
     }
@@ -292,8 +291,7 @@ public class HudEditorScreen extends GuiScreen {
             fg = hovered ? M3.onSurface() : M3.onSurfaceVariant();
             outline = M3.alpha(M3.outlineVariant(), hovered ? 180 : 120);
         }
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, r, fill);
-        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, r, 1f, outline);
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, r, fill, 1f, outline);
 
         float cy = (y1 + y2) / 2f;
         float iconW = M3Icons.font().getWidth(glyph) * 0.85f;

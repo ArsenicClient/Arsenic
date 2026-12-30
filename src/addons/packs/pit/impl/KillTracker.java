@@ -143,8 +143,7 @@ public class KillTracker extends Module {
         int x = hud.x, y = hud.y;
         int theme = Arsenic.getArsenic().getThemeManager().getCurrentTheme().getMainColor();
 
-        DrawUtils.drawRoundedRect(x, y, x + WIDTH, y + hud.height, 5, new Color(18, 18, 18, 150).getRGB());
-        DrawUtils.drawRoundedOutline(x, y, x + WIDTH, y + hud.height, 5, 1f, new Color(255, 255, 255, 28).getRGB());
+        arsenic.gui.design.M3Components.pane(x, y, x + WIDTH, y + hud.height, 5, new Color(18, 18, 18, 150).getRGB(), 1f, new Color(255, 255, 255, 28).getRGB());
         DrawUtils.drawRect(x + 6, y + HEADER - 2, x + WIDTH - 6, y + HEADER - 1, (0x55 << 24) | (theme & 0xFFFFFF));
         fr.drawStringWithShadow("Kill Tracker", x + 6, y + 4, 0xFFFFFFFF);
         String unit = "KILLS/MIN";
