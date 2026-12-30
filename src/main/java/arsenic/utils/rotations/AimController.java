@@ -22,7 +22,16 @@ public class AimController {
         Heuristics
     }
 
+    /** Share of the hitbox height counted as the head when head-only aiming is on. */
+    public static final float HEAD_HEIGHT_FRACTION = 0.28f;
+
     private final AimCore core = new AimCore(AimCore.Tuning.best(), new Random());
+    private boolean headOnly;
+
+    /** Limits the vertical aim bounds to the top slice of the hitbox (AimAssist Head target). */
+    public void setHeadOnly(boolean headOnly) {
+        this.headOnly = headOnly;
+    }
 
     public float defaultPrediction() {
         return core.tun.predictionTicks;
@@ -116,6 +125,11 @@ public class AimController {
             in.maxX = box.maxX;
             in.maxY = box.maxY;
             in.maxZ = box.maxZ;
+            if (headOnly) {
+                double height = box.maxY - box.minY;
+                in.minY = box.maxY - height * HEAD_HEIGHT_FRACTION;
+                in.headTarget = true;
+            }
             in.targetDX = e.posX - e.lastTickPosX;
             in.targetDZ = e.posZ - e.lastTickPosZ;
             in.targetId = e.getEntityId();

@@ -24,11 +24,12 @@ import arsenic.utils.rotations.AimController;
 import arsenic.utils.rotations.RotationUtils;
 import arsenic.utils.rotations.SilentRotationManager;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
-@ModuleInfo(name = "AimAssist", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
+@ModuleInfo(name = "AimAssist", description = "Smoothly turns your aim towards the nearest valid target", category = ModuleCategory.COMBAT, tier = ModuleTier.LEGIT)
 public class AimAssist extends Module {
 
     public enum AimMode {
@@ -38,9 +39,19 @@ public class AimAssist extends Module {
         Override
     }
 
+    public enum AimTarget {
+        /** Aims anywhere inside the full hitbox (the old behaviour). */
+        Body,
+        /** Aims at the head part of the hitbox. */
+        Head
+    }
+
     public final RangeProperty speed = new RangeProperty("Turn Speed", new RangeValue(1, 90, 8, 12, 1), SliderScale.LOG);
     public final EnumProperty<AimMode> mode = new EnumProperty<>("Mode", AimMode.Override);
     public final EnumProperty<AimController.RotationMode> rotationMode = new EnumProperty<>("Rotation Mode", AimController.RotationMode.Lazy);
+    public final EnumProperty<AimTarget> aimTarget = new EnumProperty<>("Target", AimTarget.Body);
+    /** Also limited by the Distance setting of TargetManager. */
+    public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(3, 10, 8, 0.1));
 
     @ShowWhen(property = "Rotation Mode", is = "Heuristics")
     @PropertyGroup(Group.ADVANCED)
@@ -77,6 +88,7 @@ public class AimAssist extends Module {
     @RequiresPlayer
     @EventLink
     public final Listener<EventSilentRotation> onRotation = event -> {
+        aim.setHeadOnly(aimTarget.getValue() == AimTarget.Head);
         aim.updateDrift();
         aiming = false;
         target = pickTarget();
@@ -130,15 +142,23 @@ public class AimAssist extends Module {
         Hitflick hitflick = Arsenic.getArsenic().getModuleManager().getModuleByClass(Hitflick.class);
         if (hitflick.ownsRotation())
             return null;
-        EntityLivingBase candidate = TargetManager.getTarget();
-        if (candidate == null || isBehindWall(candidate))
-            return null;
-        return candidate;
+        double maxRange = range.getValue().getInput();
+        for (EntityLivingBase candidate : TargetManager.getTargets()) {
+            // the best target in range; a wall in front of it still stops the aim
+            if (RotationUtils.getDistanceToEntityBox(candidate) <= maxRange)
+                return isBehindWall(candidate) ? null : candidate;
+        }
+        return null;
     }
 
     private boolean isBehindWall(EntityLivingBase entity) {
         Vec3 eyes = mc.thePlayer.getPositionEyes(1f);
         Vec3 aimVec = RotationUtils.getBestHitVec(entity);
+        if (aimTarget.getValue() == AimTarget.Head) {
+            AxisAlignedBB box = entity.getEntityBoundingBox();
+            double headY = box.maxY - (box.maxY - box.minY) * AimController.HEAD_HEIGHT_FRACTION * 0.5;
+            aimVec = new Vec3(aimVec.xCoord, headY, aimVec.zCoord);
+        }
         MovingObjectPosition mop = mc.theWorld.rayTraceBlocks(eyes, aimVec, false, true, false);
         return mop != null && mop.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK;
     }

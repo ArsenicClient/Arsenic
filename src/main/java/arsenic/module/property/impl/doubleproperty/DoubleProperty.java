@@ -70,6 +70,16 @@ public class DoubleProperty extends SerializableProperty<DoubleValue> {
                     new AnimationTimer(UITheme.DUR_HOVER, () -> handleHovered, TickMode.CUBIC);
 
             @Override
+            protected boolean stacks() {
+                return true;
+            }
+
+            @Override
+            protected float controlLine() {
+                return 15f;
+            }
+
+            @Override
             protected float draw(RenderInfo ri) {
                 double min = getValue().getMinBound(), max = getValue().getMaxBound();
                 float percent = scale.toPercent(getValue().getInput(), min, max);
@@ -79,12 +89,13 @@ public class DoubleProperty extends SerializableProperty<DoubleValue> {
                 String text = self.getValueString();
                 String suffix = getDisplayMode().getSuffix();
                 float reserve = Math.max(ri.getFr().getWidth(format(min) + suffix), ri.getFr().getWidth(format(max) + suffix));
-                float chipWidth = M3Controls.valueChip(ri.getFr(), text, x2, midPointY, chipHeight, grab, reserve);
+                float chipWidth = M3Controls.valueChip(ri.getFr(), text, x2, labelY(), chipHeight, grab, reserve);
+                labelInset = chipWidth + 4f;
 
                 // the track is frozen while dragging so it can't shift under the cursor
                 if (!dragging) {
-                    trackX1 = controlX1();
-                    trackX2 = x2 - chipWidth - pad() * 0.7f;
+                    trackX1 = stacked ? x1 + 6f : controlX1();
+                    trackX2 = stacked ? x2 - 6f : x2 - chipWidth - pad() * 0.7f;
                     trackWidth = Math.max(1f, trackX2 - trackX1);
                 }
                 handleX = trackX1 + trackWidth * percent;
@@ -98,7 +109,8 @@ public class DoubleProperty extends SerializableProperty<DoubleValue> {
 
             @Override
             protected void click(int mouseX, int mouseY, int mouseButton) {
-                if (mouseButton != 0 || mouseX < trackX1 - pad() || mouseX > trackX2 + pad())
+                if (mouseButton != 0 || mouseX < trackX1 - pad() || mouseX > trackX2 + pad()
+                        || (stacked && mouseY < midPointY - 9f))
                     return;
                 dragging = true;
                 applyFromMouse(mouseX);

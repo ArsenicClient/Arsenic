@@ -88,6 +88,16 @@ public class RangeProperty extends SerializableProperty<RangeValue> {
                     () -> maxHovered || (dragging && helping == Helping.MAX), TickMode.CUBIC);
 
             @Override
+            protected boolean stacks() {
+                return true;
+            }
+
+            @Override
+            protected float controlLine() {
+                return 15f;
+            }
+
+            @Override
             protected float draw(RenderInfo ri) {
                 float pctMin = toPercent(getValue().getMin());
                 float pctMax = toPercent(getValue().getMax());
@@ -97,13 +107,14 @@ public class RangeProperty extends SerializableProperty<RangeValue> {
                 String widest = trim(getValue().getMaxBound()) + " - " + trim(getValue().getMaxBound()) + displayMode.getSuffix();
                 float reserve = Math.max(ri.getFr().getWidth(widest), ri.getFr().getWidth(
                         trim(getValue().getMinBound()) + " - " + trim(getValue().getMinBound()) + displayMode.getSuffix()));
-                float chipWidth = M3Controls.valueChip(ri.getFr(), self.getValueString(), x2, midPointY,
+                float chipWidth = M3Controls.valueChip(ri.getFr(), self.getValueString(), x2, labelY(),
                         chipHeight, grab, reserve);
+                labelInset = chipWidth + 4f;
 
                 // the track is frozen while dragging so it can't shift under the cursor
                 if (!dragging) {
-                    trackX1 = controlX1();
-                    trackX2 = x2 - chipWidth - pad() * 0.7f;
+                    trackX1 = stacked ? x1 + 6f : controlX1();
+                    trackX2 = stacked ? x2 - 6f : x2 - chipWidth - pad() * 0.7f;
                     trackWidth = Math.max(1f, trackX2 - trackX1);
                 }
                 minX = trackX1 + pctMin * trackWidth;
@@ -124,7 +135,8 @@ public class RangeProperty extends SerializableProperty<RangeValue> {
 
             @Override
             protected void click(int mouseX, int mouseY, int mouseButton) {
-                if (mouseButton != 0 || mouseX < trackX1 - pad() || mouseX > trackX2 + pad())
+                if (mouseButton != 0 || mouseX < trackX1 - pad() || mouseX > trackX2 + pad()
+                        || (stacked && mouseY < midPointY - 9f))
                     return;
                 dragging = true;
                 if (Math.abs(minX - maxX) < 1f) {

@@ -81,17 +81,24 @@ public class CommandManager {
         }
 
         if (args.length == 0) {
-            module.toggle();
-            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " is now " + (module.isEnabled() ? "§aenabled" : "§cdisabled"));
-        } else {
-            CommandUtils.PropMatch match = CommandUtils.matchProperty(module, args);
-            if (match == null)
-                PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " has no setting called '" + args[0] + "'");
-            else if (match.valueArgs.length == 0)
-                PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.displayName(match.property) + " is currently " + CommandUtils.describe(match.property));
-            else
-                PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.applyValue(match.property, match.valueArgs));
+            // A bare module name never toggles: toggling is .toggle, a module name is for its settings.
+            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " is " + (module.isEnabled() ? "§aenabled" : "§cdisabled"));
+            PlayerUtils.addWaterMarkedMessageToChat("Use .toggle " + module.getName() + " to toggle it.");
+            List<String> settings = CommandUtils.getSettingNames(module);
+            if (!settings.isEmpty()) {
+                PlayerUtils.addWaterMarkedMessageToChat("Change a setting with ." + module.getName() + " <setting> <value> or .set " + module.getName() + " <setting> <value>.");
+                PlayerUtils.addWaterMarkedMessageToChat("settings: " + String.join(", ", settings));
+            }
+            return true;
         }
+
+        CommandUtils.PropMatch match = CommandUtils.matchProperty(module, args);
+        if (match == null)
+            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " has no setting called '" + args[0] + "'");
+        else if (match.valueArgs.length == 0)
+            PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.displayName(match.property) + " is currently " + CommandUtils.describe(match.property));
+        else
+            PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.applyValue(match.property, match.valueArgs));
 
         Arsenic.getArsenic().getConfigManager().saveConfig();
         return true;

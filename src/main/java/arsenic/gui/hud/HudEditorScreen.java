@@ -24,8 +24,11 @@ public class HudEditorScreen extends GuiScreen {
 
     private final List<Element> elements = new ArrayList<>();
     private Element dragging;
-    /** Where the cursor grabbed the element, in HUD units. */
+    /** Where the cursor grabbed the dragged element, in HUD units. */
     private float dragGrabX, dragGrabY;
+    /** Where the dragged element is heading (cursor position with snapping applied), in HUD units. */
+    private float dragTargetX, dragTargetY;
+    private long lastFrameNanos;
     private ScaledResolution sr;
 
     private final List<Float> activeGuidesX = new ArrayList<>();
@@ -38,6 +41,8 @@ public class HudEditorScreen extends GuiScreen {
     private static final class Element {
         final HudElement h;
         final String label;
+        /** Displayed top-left corner, in GUI units; eased toward the drag target while dragged. */
+        float renderX, renderY;
 
         Element(Module owner, HudElement h) {
             this.h = h;
@@ -48,11 +53,23 @@ public class HudEditorScreen extends GuiScreen {
 
         int height() { return h.height; }
 
-        float x1(ScaledResolution sr) {
+        /** Top-left corner stored in the element (no smoothing). */
+        float storedX(ScaledResolution sr) {
             return h.rightAnchored ? HudStyle.hudWidth(sr) + h.x - h.width : h.x;
         }
 
-        float y1() { return h.y; }
+        /** Copies the stored position into the displayed position. */
+        void sync(ScaledResolution sr) {
+            renderX = storedX(sr);
+            renderY = h.y;
+        }
+
+        /** Displayed top-left corner used for drawing, hit testing and snapping guides. */
+        float x1(ScaledResolution sr) {
+            return renderX;
+        }
+
+        float y1() { return renderY; }
 
         void moveTo(ScaledResolution sr, float x, float y) {
             h.x = Math.round(h.rightAnchored ? x + h.width - HudStyle.hudWidth(sr) : x);
@@ -64,29 +81,61 @@ public class HudEditorScreen extends GuiScreen {
     public void initGui() {
         sr = new ScaledResolution(mc);
         elements.clear();
+        dragging = null;
+        activeGuidesX.clear();
+        activeGuidesY.clear();
+        lastFrameNanos = 0L;
         Arsenic.getArsenic().getModuleManager().getModules().stream()
                 .sorted(Comparator.comparing(Module::getName))
                 .forEach(m -> m.getHudElements().stream()
                         .filter(h -> m.isEnabled() && h.active.getAsBoolean())
                         .forEach(h -> elements.add(new Element(m, h))));
 
+        for (Element e : elements)
+            e.sync(sr);
         snapOnScreenElements();
     }
 
     private void snapOnScreenElements() {
         float hudW = HudStyle.hudWidth(sr), hudH = HudStyle.hudHeight(sr);
         for (Element e : elements) {
-            float x1 = e.x1(sr), y1 = e.y1();
+            float x1 = e.storedX(sr), y1 = e.h.y;
             float clampedX = Math.max(-e.width() + 12, Math.min(hudW - 12, x1));
             float clampedY = MathUtils.clamp(y1, 0, hudH - 12);
             if (clampedX != x1 || clampedY != y1)
                 e.moveTo(sr, clampedX, clampedY);
+            e.sync(sr);
+        }
+    }
+
+    /** Eases the dragged element toward the drag target and keeps the others on their stored position. */
+    private void updateSmoothing() {
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 1f / 60f : (now - lastFrameNanos) / 1_000_000_000f;
+        lastFrameNanos = now;
+        dt = MathUtils.clamp(dt, 0f, 0.1f);
+        // Exponential smoothing, independent of frame rate; ~35 ms to close most of the gap.
+        float k = 1f - (float) Math.exp(-dt * 28f);
+        for (Element e : elements) {
+            if (e == dragging) {
+                float dx = dragTargetX - e.renderX;
+                float dy = dragTargetY - e.renderY;
+                e.renderX += dx * k;
+                e.renderY += dy * k;
+                if (Math.abs(dragTargetX - e.renderX) < 0.01f)
+                    e.renderX = dragTargetX;
+                if (Math.abs(dragTargetY - e.renderY) < 0.01f)
+                    e.renderY = dragTargetY;
+            } else {
+                e.sync(sr);
+            }
         }
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         sr = new ScaledResolution(mc);
+        updateSmoothing();
         FontRendererExtension<?> bodyFr = HudStyle.body();
         FontRendererExtension<?> labelFr = HudStyle.label();
 
@@ -177,7 +226,9 @@ public class HudEditorScreen extends GuiScreen {
         }
 
         if (active) {
-            String coords = Math.round(x1) + ", " + Math.round(y1);
+            // show the snapped target, where the element will land on release
+            float coordX = dragTargetX, coordY = dragTargetY;
+            String coords = Math.round(coordX) + ", " + Math.round(coordY);
             float cw = HudStyle.snap(bodyFr.getWidth(coords) + 8f);
             float ch = 12f;
             float chipY = y2 + 4f + ch / 2f;
@@ -278,7 +329,13 @@ public class HudEditorScreen extends GuiScreen {
         }
         if (inside(mouseX, mouseY, resetX1, resetY1, resetX2, resetY2)) {
             SoundUtils.chordEnum();
-            elements.forEach(e -> e.h.reset());
+            dragging = null;
+            activeGuidesX.clear();
+            activeGuidesY.clear();
+            elements.forEach(e -> {
+                e.h.reset();
+                e.sync(sr);
+            });
             return;
         }
 
@@ -291,6 +348,10 @@ public class HudEditorScreen extends GuiScreen {
                 dragging = e;
                 dragGrabX = hmx - x1;
                 dragGrabY = hmy - y1;
+                dragTargetX = x1;
+                dragTargetY = y1;
+                activeGuidesX.clear();
+                activeGuidesY.clear();
                 return;
             }
         }
@@ -321,7 +382,10 @@ public class HudEditorScreen extends GuiScreen {
         targetX = Math.max(-dragging.width() + 12, Math.min(hudW - 12, targetX));
         targetY = MathUtils.clamp(targetY, 0, hudH - 12);
 
-        dragging.moveTo(sr, targetX, targetY);
+        // The drawn position is eased toward this target in updateSmoothing(); the stored
+        // position is only written on release, so dragging never jumps between integer cells.
+        dragTargetX = targetX;
+        dragTargetY = targetY;
     }
 
     private float snapAxis(float start, float size, List<Float> candidates, List<Float> guidesOut) {
@@ -384,6 +448,10 @@ public class HudEditorScreen extends GuiScreen {
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
         super.mouseReleased(mouseX, mouseY, state);
+        if (dragging != null) {
+            dragging.moveTo(sr, dragTargetX, dragTargetY);
+            dragging.sync(sr);
+        }
         dragging = null;
         activeGuidesX.clear();
         activeGuidesY.clear();

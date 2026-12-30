@@ -1399,7 +1399,7 @@ new version adds to an already installed pack appear in it automatically (disabl
 Click **Addon Manager** in the ClickGUI's bottom right corner: the category column lists **All addons**, every pack
 and any loose addons, and the main area shows the selected list's addons in two columns. Each addon is drawn and
 behaves exactly like a module row: the switch turns its module on and off, opening it (arrow or right click) shows its
-description and settings, and it has a keybind and a Hidden chip. `.toggle`, `.enable` and `.<Addon> <setting> <value>`
+description and settings, and it has a keybind and a Hidden chip. `.toggle` and `.<Addon> <setting> <value>`
 work on it too. Addons are only loaded when the game starts or Arsenic is injected, by **Reload addons** and by
 `.addon reload`, and every addon in the folder is loaded, on or off. An addon added since then, or one that does not
 compile (see Errors), has no module until the next reload. Addons are not listed in the module categories; find them
@@ -2380,6 +2380,8 @@ public interface S03PacketTimeUpdateAccessor {
 
 ```java
 public class AimController {
+    /** Share of the hitbox height counted as the head when head-only aiming is on. */ public static float HEAD_HEIGHT_FRACTION;
+    /** Limits the vertical aim bounds to the top slice of the hitbox (AimAssist Head target). */ public void setHeadOnly(boolean headOnly);
     public float defaultPrediction();
     /** Rough share of the time Heuristics aim spends slipped off the hitbox, 0 to 1. */ public void setMissChance(float chance);
     /** Pitch-band mode: hold aim pitch inside [lo, hi] degrees (positive looks down) and damp its movement there. */ public void setPitchBand(boolean on, float lo, float hi);

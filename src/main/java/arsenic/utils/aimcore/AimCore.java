@@ -83,6 +83,8 @@ public final class AimCore {
         public double minX, minY, minZ, maxX, maxY, maxZ;
         public double targetDX, targetDZ;
         public int targetId;
+        /** True when the vertical bounds were narrowed to the head (AimAssist Head target). */
+        public boolean headTarget;
         public float curYaw, curPitch;
         public float maxSpeed, budgetTicks;
     }
@@ -280,7 +282,9 @@ public final class AimCore {
         float bottom = (float) -Math.toDegrees(Math.atan2(in.minY + mv - ey, dc));
         float mid = (top + bottom) * 0.5f;
         float pitch = clamp(fromPitch, top, bottom);
-        pitch += (mid - pitch) * bias;
+        // Head mode pulls the pitch toward the middle of the head slice; the yaw offset keeps the normal bias.
+        float pitchBias = in.headTarget ? Math.max(bias, 0.5f) : bias;
+        pitch += (mid - pitch) * pitchBias;
         pitch = clamp(pitch, -tun.pitchLimit, tun.pitchLimit);
         return new float[]{yaw, pitch};
     }

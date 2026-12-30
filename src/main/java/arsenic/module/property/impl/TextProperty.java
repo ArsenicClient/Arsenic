@@ -80,11 +80,16 @@ public class TextProperty extends SerializableProperty<String> {
         }
 
         @Override
+        protected boolean stacks() {
+            return true;
+        }
+
+        @Override
         protected float draw(RenderInfo ri) {
             lastDraw.reset();
 
             float bh = height * 0.7f;
-            boxX1 = controlX1();
+            boxX1 = stacked ? x1 : controlX1();
             boxY1 = midPointY - bh / 2f;
             boxY2 = midPointY + bh / 2f;
 

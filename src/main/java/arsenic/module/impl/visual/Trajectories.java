@@ -1,7 +1,6 @@
 package arsenic.module.impl.visual;
 
 import arsenic.module.ModuleTier;
-import arsenic.utils.minecraft.PlayerUtils;
 import arsenic.gui.design.M3;
 import arsenic.gui.themes.ThemeManager;
 import arsenic.event.bus.Listener;
@@ -29,20 +28,18 @@ public class Trajectories extends Module {
 
     @EventLink
     public final Listener<EventRenderWorldLast> renderWorldLast = event -> {
-        if (!PlayerUtils.isPlayerHoldingBow()) {
-            return;
-        }
-
         ItemStack heldItem = mc.thePlayer.getHeldItem();
-        if (!(heldItem.getItem() instanceof ItemBow) && !(heldItem.getItem() instanceof ItemSnowball) && !(heldItem.getItem() instanceof ItemEgg) && !(heldItem.getItem() instanceof ItemEnderPearl)) {
+        if (heldItem == null) {
             return;
         }
-        if (heldItem.getItem() instanceof ItemBow && !mc.thePlayer.isUsingItem()) {
+        boolean bow = heldItem.getItem() instanceof ItemBow;
+        if (!bow && !(heldItem.getItem() instanceof ItemSnowball)
+                && !(heldItem.getItem() instanceof ItemEgg)
+                && !(heldItem.getItem() instanceof ItemEnderPearl)) {
             return;
         }
-        boolean bow = false;
-        if (heldItem.getItem() instanceof ItemBow) {
-            bow = true;
+        if (bow && !mc.thePlayer.isUsingItem()) {
+            return;
         }
 
         float playerYaw = mc.thePlayer.rotationYaw;
@@ -52,9 +49,10 @@ public class Trajectories extends Module {
         double posY = mc.getRenderManager().viewerPosY + (double) mc.thePlayer.getEyeHeight() - (double) 0.1f;
         double posZ = mc.getRenderManager().viewerPosZ - (double) (MathHelper.sin(playerYaw / 180.0f * (float) Math.PI) * 0.16f);
 
-        double motionX = (double) (-MathHelper.sin(playerYaw / 180.0f * (float) Math.PI) * MathHelper.cos(playerPitch / 180.0f * (float) Math.PI)) * (bow ? 1.0 : 0.4);
-        double motionY = (double) (-MathHelper.sin(playerPitch / 180.0f * (float) Math.PI)) * (bow ? 1.0 : 0.4);
-        double motionZ = (double) (MathHelper.cos(playerYaw / 180.0f * (float) Math.PI) * MathHelper.cos(playerPitch / 180.0f * (float) Math.PI)) * (bow ? 1.0 : 0.4);
+        // direction only; the speed is applied once the vector is normalized below (3.0 for a charged bow, 1.5 for throwables)
+        double motionX = (double) (-MathHelper.sin(playerYaw / 180.0f * (float) Math.PI) * MathHelper.cos(playerPitch / 180.0f * (float) Math.PI));
+        double motionY = (double) (-MathHelper.sin(playerPitch / 180.0f * (float) Math.PI));
+        double motionZ = (double) (MathHelper.cos(playerYaw / 180.0f * (float) Math.PI) * MathHelper.cos(playerPitch / 180.0f * (float) Math.PI));
         int itemInUse = 40;
         if (mc.thePlayer.getItemInUseCount() > 0 && bow) {
             itemInUse = mc.thePlayer.getItemInUseCount();

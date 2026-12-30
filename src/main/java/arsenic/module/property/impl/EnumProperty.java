@@ -110,6 +110,20 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
                 optionKeys[i] = new Object();
         }
 
+        /** Column layout: the field's width when it fits its longest option, and whether that leaves room for the label. */
+        private float fittedWidth;
+        private boolean needsLine;
+
+        @Override
+        protected boolean stacks() {
+            return needsLine;
+        }
+
+        @Override
+        protected float labelRight() {
+            return compact ? x2 - fittedWidth - 5f : super.labelRight();
+        }
+
         @Override
         protected float draw(RenderInfo ri) {
             openTimer.setMaxMs(UITheme.expandDuration(modes.length * height * 0.62f));
@@ -118,7 +132,14 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
 
             fieldHeight = height * 0.62f;
             rowHeight = fieldHeight;
-            fieldX1 = controlX1();
+            if (compact) {
+                float widest = 0f;
+                for (T m : modes)
+                    widest = Math.max(widest, ri.getFr().getWidth(m.name()));
+                fittedWidth = widest + fieldHeight * 1.44f + 3f;
+                needsLine = ri.getFr().getWidth(getName()) + 5f + fittedWidth > width;
+            }
+            fieldX1 = stacked ? x1 : compact ? Math.max(x1, x2 - fittedWidth) : controlX1();
             fieldY1 = midPointY - fieldHeight / 2f;
             fieldY2 = midPointY + fieldHeight / 2f;
             float radius = UITheme.radiusChip(fieldHeight);

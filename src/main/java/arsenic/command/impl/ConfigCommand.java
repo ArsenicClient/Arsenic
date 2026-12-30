@@ -5,6 +5,7 @@ import arsenic.command.CommandInfo;
 import arsenic.config.ConfigManager;
 import arsenic.main.Arsenic;
 import arsenic.utils.minecraft.PlayerUtils;
+import net.minecraft.client.gui.GuiScreen;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -12,10 +13,12 @@ import java.util.List;
 
 import static arsenic.utils.java.JavaUtils.autoCompleteHelper;
 
-@CommandInfo(name = "config", args = { "list/load/save/delete/rename/reset", "config name" }, aliases = { "c" }, help = "load, save and manage configs", minArgs = 1)
+@CommandInfo(name = "config", args = { "list/load/save/delete/rename/reset/autosave/import/copy", "config name" }, aliases = { "c" }, help = "load, save and manage configs", minArgs = 1)
 public class ConfigCommand extends Command {
 
-    private static final List<String> SUBCOMMANDS = Arrays.asList("list", "load", "save", "delete", "rename", "reset");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("list", "load", "save", "delete", "rename", "reset",
+            "autosave", "import", "copy", "export");
+    private static final List<String> ON_OFF = Arrays.asList("on", "off");
 
     @Override
     public void execute(String[] args) {
@@ -42,14 +45,46 @@ public class ConfigCommand extends Command {
                     break;
                 case "save":
                     if (name.isEmpty()) {
-                        configs.saveConfig();
-                        PlayerUtils.addWaterMarkedMessageToChat("Saved " + configs.getCurrentName());
+                        if (configs.saveConfigNow())
+                            PlayerUtils.addWaterMarkedMessageToChat("Saved " + configs.getCurrentName());
+                        else
+                            PlayerUtils.addWaterMarkedMessageToChat("Could not save " + configs.getCurrentName());
                     } else {
                         boolean existed = configs.exists(name) && !configs.isCurrent(name);
                         String saved = configs.saveAs(name, true);
                         PlayerUtils.addWaterMarkedMessageToChat((existed ? "Overwrote " : "Saved ") + saved + " and switched to it");
                     }
                     break;
+                case "autosave":
+                    if (name.isEmpty()) {
+                        PlayerUtils.addWaterMarkedMessageToChat("Auto-save is " + (configs.isAutoSave() ? "ON" : "OFF"));
+                    } else if (name.equalsIgnoreCase("on") || name.equalsIgnoreCase("off")) {
+                        configs.setAutoSave(name.equalsIgnoreCase("on"));
+                        PlayerUtils.addWaterMarkedMessageToChat("Auto-save is now " + (configs.isAutoSave() ? "ON" : "OFF"));
+                    } else {
+                        PlayerUtils.addWaterMarkedMessageToChat("Usage: .config autosave <on/off>");
+                    }
+                    break;
+                case "import": {
+                    String text = GuiScreen.getClipboardString();
+                    if (text == null || text.trim().isEmpty()) {
+                        PlayerUtils.addWaterMarkedMessageToChat("The clipboard is empty");
+                        break;
+                    }
+                    String imported = configs.importConfig(text, name.isEmpty() ? "imported" : name, false);
+                    PlayerUtils.addWaterMarkedMessageToChat("Imported as " + imported + ". Use .config load " + imported + " to load it");
+                    break;
+                }
+                case "copy":
+                case "export": {
+                    String target = name.isEmpty() ? null : name;
+                    GuiScreen.setClipboardString(configs.exportConfig(target));
+                    PlayerUtils.addWaterMarkedMessageToChat("Copied "
+                            + (target == null ? configs.getCurrentName() : configs.getConfigList().stream()
+                                    .filter(n -> n.equalsIgnoreCase(target)).findFirst().orElse(target))
+                            + " to the clipboard");
+                    break;
+                }
                 case "delete":
                     if (needsName(name)) break;
                     configs.deleteConfig(name);
@@ -98,7 +133,10 @@ public class ConfigCommand extends Command {
             return autoCompleteHelper(SUBCOMMANDS, current);
 
         String sub = args[0].toLowerCase();
-        if (args.length == 2 && (sub.equals("load") || sub.equals("delete") || sub.equals("rename") || sub.equals("save")))
+        if (args.length == 2 && sub.equals("autosave"))
+            return autoCompleteHelper(ON_OFF, current);
+        if (args.length == 2 && (sub.equals("load") || sub.equals("delete") || sub.equals("rename")
+                || sub.equals("save") || sub.equals("copy") || sub.equals("export")))
             return autoCompleteHelper(Arsenic.getArsenic().getConfigManager().getConfigList(), current);
         return Collections.emptyList();
     }

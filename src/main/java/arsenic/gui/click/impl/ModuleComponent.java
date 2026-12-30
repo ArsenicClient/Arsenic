@@ -53,6 +53,8 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     private final AnimationTimer enabledTimer = new AnimationTimer(UITheme.DUR_TOGGLE, () -> self.isEnabled(), TickMode.CUBIC);
     private final AnimationTimer bindTimer = new AnimationTimer(UITheme.DUR_HOVER, () -> binding, TickMode.CUBIC);
 
+    /** Drawn as a slim column row: click toggles, right-click opens the settings, no switch. */
+    private boolean narrow;
     private float chevronZoneX2, bindZoneX1, bindZoneX2, toggleZoneX1, hiddenZoneX1, hiddenZoneX2;
 
     private final ButtonComponent buttonComponent = new ButtonComponent(this) {
@@ -164,13 +166,18 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         float hover = hoverPct();
 
         float pad = height * 0.4f;
-        float radius = 12f;
+        narrow = rowHeight > 0;
+        float radius = narrow ? 5f : 12f;
         float cardY2 = y2 + expandY;
 
         int fill = M3.mix(M3.surfaceContainerLow(), M3.surfaceContainerHigh(), Math.max(hover * 0.75f, openPct * 0.6f));
         if (enabledPct > 0.01f)
             fill = M3.mix(fill, M3.primaryContainer(), enabledPct * 0.20f);
+        if (narrow)
+            fill = M3.mix(fill, M3.primary(), enabledPct * 0.22f);
         DrawUtils.drawRoundedRect(x1, y1, x2, cardY2, radius, fill);
+        if (narrow && enabledPct > 0.01f)
+            DrawUtils.drawRoundedRect(x1 + 1f, y1 + 4f, x1 + 3.5f, y2 - 4f, 1.2f, M3.alpha(M3.primary(), (int) (255 * enabledPct)));
         DrawUtils.drawRoundedOutline(x1, y1, x2, cardY2, radius, 1f,
                 M3.alpha(enabledPct > 0.5f ? M3.primary() : M3.outlineVariant(), enabledPct > 0.5f ? 90 : 90));
 
@@ -187,8 +194,12 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             textX = x1 + pad;
         }
 
-        buttonComponent.updateComponent(posInfo, ri);
-        toggleZoneX1 = Math.min(x2, buttonComponent.getTrackX1()) - pad * 0.5f;
+        if (narrow) {
+            toggleZoneX1 = x2 - pad * 0.7f;
+        } else {
+            buttonComponent.updateComponent(posInfo, ri);
+            toggleZoneX1 = Math.min(x2, buttonComponent.getTrackX1()) - pad * 0.5f;
+        }
         RenderUtils.resetColorText();
 
         String keyName = BindUtils.getKeyName(self.getKeybind());
@@ -196,13 +207,16 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
                 : self.getKeybindMode() == arsenic.module.KeybindMode.HOLD ? "Hold " + keyName : keyName;
         boolean hasBind = self.getKeybind() != 0 || binding;
         float chipHeight = height * 0.46f;
-        float chipRight = toggleZoneX1 - pad * 0.6f;
-        if (hasBind || hover > 0.02f) {
+        // column layout: the bind and hide controls only show on an open module, so a toggling click never hits them
+        float gap = narrow ? 4f : pad * 0.6f;
+        float nameWidth = M3.label().getWidth(name);
+        float chipRight = toggleZoneX1 - (narrow ? 0f : gap);
+        if (hasBind || (narrow ? open : hover > 0.02f)) {
             float bindPct = bindTimer.getPercent();
             int chipFill = binding ? M3.alpha(M3.primaryContainer(), 245)
                     : M3.alpha(M3.surfaceContainerHighest(), 235);
             int chipText = binding ? M3.onPrimaryContainer()
-                    : M3.alpha(M3.onSurfaceVariant(), (int) (255 * Math.max(hover, hasBind ? 0.9f : 0f)));
+                    : M3.alpha(M3.onSurfaceVariant(), (int) (255 * Math.max(hover, hasBind || narrow ? 0.9f : 0f)));
             float chipW = UITheme.chip(ri.getFr(), bindName.isEmpty() ? "-" : bindName,
                     chipRight, midPointY, chipHeight, chipText, chipFill);
             bindZoneX2 = chipRight;
@@ -212,15 +226,27 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         }
 
         boolean isHidden = self.isHidden();
-        float hiddenChipRight = bindZoneX1 - pad * 0.6f;
+        float hiddenChipRight = narrow && bindZoneX2 <= bindZoneX1 ? chipRight : bindZoneX1 - gap;
         // in narrow rows the hover-only "Hide" chip is skipped when it would squeeze the name too much
         boolean roomForHide = true;
- if (!isHidden) {
-     float nameStart = textX;
+        if (!isHidden) {
+            float nameStart = textX;
             float hideW = ri.getFr().getWidth("Hide") + chipHeight * 0.84f;
-     roomForHide = hiddenChipRight - hideW - pad * 0.4f - nameStart >= M3.label().getWidth(name) * 0.8f;
+            roomForHide = hiddenChipRight - hideW - pad * 0.4f - nameStart >= M3.label().getWidth(name) * 0.8f;
         }
-        if (isHidden || (hover > 0.02f && roomForHide)) {
+        if (narrow) {
+            // a small eye instead of the text chip: crossed out while hidden
+            boolean show = open;
+            hiddenZoneX2 = hiddenChipRight;
+            hiddenZoneX1 = show ? hiddenChipRight - HIDDEN_ICON_W : hiddenChipRight;
+            if (show) {
+                float icx = hiddenChipRight - HIDDEN_ICON_W / 2f;
+                int iconColor = M3.alpha(M3.onSurfaceVariant(), (int) (170 + 60 * hover));
+                M3Icons.drawLeft(M3Icons.RENDER, hiddenZoneX1, midPointY, iconColor, HIDDEN_ICON_SCALE);
+                if (isHidden)
+                    UITheme.line(icx - 4.5f, midPointY - 4.5f, icx + 4.5f, midPointY + 4.5f, 1.2f, iconColor);
+            }
+        } else if (isHidden || (hover > 0.02f && roomForHide)) {
             // hidden: a grey "Hidden" chip; not hidden: a red "Hide" chip, shown while the row is hovered
             float chipAlpha = isHidden ? 1f : hover;
             int hiddenChipFill = M3.alpha(isHidden ? M3.surfaceContainerHighest() : M3.errorContainer(), (int) (230 * chipAlpha));
@@ -235,7 +261,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
 
         int titleColor = M3.mix(M3.onSurfaceVariant(), M3.primary(), enabledPct);
         // search rows carry a small badge with the module's category, right of the name
-        float nameRight = hiddenZoneX1 - pad * 0.4f;
+        float nameRight = hiddenZoneX1 - (narrow ? 3f : pad * 0.4f);
         if (showCategory) {
             arsenic.module.ModuleCategory category = self.getCategory();
             if (category != null) {
@@ -246,7 +272,14 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         }
         // the name stops before the chips / switch so nothing draws on top of it in narrow columns
         float nameRoom = nameRight - textX;
-        M3.label().drawString(fitName(name, nameRoom), textX, midPointY, titleColor, M3.label().CENTREY);
+        // long names shrink a little before they are cut
+        float nameScale = narrow && nameRoom > 0 && nameWidth > nameRoom ? Math.max(MIN_NAME_SCALE, nameRoom / nameWidth) : 1f;
+        nameCut = nameWidth * nameScale > nameRoom + 0.5f;
+        String shownName = nameCut ? fitName(name, nameRoom / nameScale) : name;
+        if (nameScale < 1f)
+            M3.label().drawString(shownName, textX, midPointY, titleColor, M3.label().getScaleModifier(nameScale), M3.label().CENTREY);
+        else
+            M3.label().drawString(shownName, textX, midPointY, titleColor, M3.label().CENTREY);
         RenderUtils.resetColorText();
 
         PosInfo pi = new PosInfo(x1 + pad * 1.1f, y2);
@@ -260,7 +293,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             keepSelectionVisible();
             // the description, as addon rows show it; same wrapping and colour. An empty one leaves no gap.
             String description = self.getDescription();
-            if (description != null && !description.trim().isEmpty()) {
+            if (!narrow && description != null && !description.trim().isEmpty()) {
                 float lineH = ri.getFr().getHeight("Ag") + 1.5f;
                 for (String line : AddonCardComponent.wrap(ri.getFr(), description, x2 - x1 - pad * 2.2f)) {
                     ri.getFr().drawString(line, x1 + pad * 1.1f, pi.getY() + lineH / 2f,
@@ -272,9 +305,12 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             // settings span the card, inset by the same padding on both sides
             float previousRow = PropertyComponent.rowWidth;
             PropertyComponent.rowWidth = (x2 - x1) - pad * 2.2f;
+            boolean previousCompact = PropertyComponent.compact;
+            PropertyComponent.compact = narrow;
             for (PropertyComponent<?> child : shown())
                 pi.moveY(child.updateComponent(pi, ri) * 1.06f);
             PropertyComponent.rowWidth = previousRow;
+            PropertyComponent.compact = previousCompact;
 
             // group tabs only when there is more than one group to switch between
             if (visibleGroups() > 1) {
@@ -318,7 +354,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             if (active || hover)
                 DrawUtils.drawRoundedRect(bx1, y, right, y + rowH, rowH * 0.4f,
                         active ? M3.alpha(M3.secondaryContainer(), (int) (230 * openPct))
-                               : M3.alpha(M3.surfaceContainerHighest(), (int) (150 * openPct)));
+            : M3.alpha(M3.surfaceContainerHighest(), (int) (150 * openPct)));
 
             int tint = active ? M3.onSecondaryContainer() : (hover ? M3.onSurface() : M3.onSurfaceVariant());
             float alpha = (active || hover ? 1f : 0.55f) * openPct;
@@ -350,13 +386,18 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         }
     }
 
+    private static final float HIDDEN_ICON_W = 14f;
+    private static final float HIDDEN_ICON_SCALE = 0.8f;
+    private static final float MIN_NAME_SCALE = 0.82f;
+    /** The name did not fit in its row, so the tooltip shows it in full. */
+    private boolean nameCut;
     private long hoverSince;
     private boolean hintDismissed;
     private static final long HINT_DELAY_MS = 900;
 
     /** The module's description, once the header has been hovered a while without being clicked. */
     private void queueHint(RenderInfo ri) {
-        if (!hovered || hintDismissed || open || binding || hoverSince == 0
+        if (!hovered || hintDismissed || (open && !narrow) || binding || hoverSince == 0
                 || System.currentTimeMillis() - hoverSince < HINT_DELAY_MS)
             return;
         String description = self.getDescription();
@@ -365,7 +406,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         // below the header: above it, the first row's tooltip would be cut off by the content scissor
         final float cx = (x1 + x2) / 2f, bottom = y2 + 28f;
         final arsenic.utils.font.FontRendererExtension<?> fr = ri.getFr();
-        final String text = description.trim();
+        final String text = nameCut ? self.getName() + ": " + description.trim() : description.trim();
         Arsenic.getArsenic().getClickGuiScreen().addToTooltipList(() ->
                 arsenic.gui.design.M3Components.tooltip(fr, text, cx, bottom));
     }
@@ -399,7 +440,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             SoundUtils.chordKeybind();
             return;
         }
-        if (mouseButton == 1 && mouseX < toggleZoneX1) {
+        if (mouseButton == 1 && (narrow || mouseX < toggleZoneX1)) {
             toggleOpen();
             return;
         }
@@ -418,14 +459,16 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             Arsenic.getArsenic().getConfigManager().saveConfig();
             return;
         }
-        // Only the switch toggles the module; anywhere else on the header opens its settings.
+        // Column rows toggle on click. In the window view only the switch toggles the module; anywhere else on the header opens its settings.
         // (The switch's box spans ~95% of the row, so it must not receive every click.)
         if (mouseButton != 0)
-     return;
- if (mouseX >= toggleZoneX1)
-     buttonComponent.handleClick(mouseX, mouseY, mouseButton);
+            return;
+        if (narrow)
+            buttonComponent.clickComponent(mouseX, mouseY, mouseButton);
+        else if (mouseX >= toggleZoneX1)
+            buttonComponent.handleClick(mouseX, mouseY, mouseButton);
         else
-     toggleOpen();
+            toggleOpen();
     }
 
     /** Pastel tones on dark surfaces, deeper ones on light surfaces so the tag stays legible. */
@@ -487,10 +530,10 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     private static String fitName(String text, float room) {
         arsenic.utils.font.FontRendererExtension<?> fr = M3.label();
         if (room <= 0)
-     return "";
+            return "";
         if (fr.getWidth(text) <= room)
-     return text;
- String s = text;
+            return text;
+        String s = text;
         while (s.length() > 1 && fr.getWidth(s + "..") > room)
             s = s.substring(0, s.length() - 1);
         return s + "..";
