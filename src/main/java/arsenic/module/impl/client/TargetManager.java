@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@ModuleInfo(name = "Targets", category = ModuleCategory.CLIENT, hidden = true, enabled = true, tier = ModuleTier.QOL)
+@ModuleInfo(name = "Targets", description = "Chooses which players the combat modules can target", category = ModuleCategory.CLIENT, hidden = true, enabled = true, tier = ModuleTier.QOL)
 public class TargetManager extends Module {
     public static EnumProperty<SortMode> sortMode = new EnumProperty<>("Sort Mode", SortMode.SmartSwitch);
     public static BooleanProperty teams = new BooleanProperty("Target Teammates", true),

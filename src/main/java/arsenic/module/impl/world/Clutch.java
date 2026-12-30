@@ -22,8 +22,11 @@ import arsenic.utils.render.RenderUtils;
 import arsenic.utils.scaffoldcore.ClutchCore;
 import arsenic.utils.scaffoldcore.ScaffoldCore;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemFireball;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraft.network.play.server.S27PacketExplosion;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Vec3;
@@ -38,8 +41,18 @@ public class Clutch extends Module {
     private final ClutchCore core = new ClutchCore(ClutchCore.Tuning.best(), new Random());
     private final ConcurrentLinkedQueue<double[]> velocities = new ConcurrentLinkedQueue<>();
 
+    /** A knock this soon after using a fireball is taken as a fireball jump, not a knock-off. */
+    private static final long FIREBALL_WINDOW_MS = 1500L;
+    /** A knock that has not lifted the player after this long did not launch them. */
+    private static final long LAUNCH_GRACE_MS = 500L;
+    // written from the network thread
+    private volatile long fireballUsedAt, launchedAt;
+    private volatile boolean selfLaunched, leftGround;
+
     @Override
     protected void onEnable() {
+        selfLaunched = false;
+        fireballUsedAt = 0L;
         core.reset();
         velocities.clear();
         super.onEnable();
@@ -54,12 +67,58 @@ public class Clutch extends Module {
 
     @EventLink
     public final Listener<EventPacket.Incoming.Pre> velocityListener = event -> {
-        if (mc.thePlayer == null || !(event.getPacket() instanceof S12PacketEntityVelocity))
+        if (mc.thePlayer == null)
+            return;
+        if (event.getPacket() instanceof S27PacketExplosion) {
+            S27PacketExplosion e = (S27PacketExplosion) event.getPacket();
+            boolean pushed = e.func_149149_c() != 0 || e.func_149144_d() != 0 || e.func_149147_e() != 0;
+            if (pushed && usedFireballRecently())
+                startFireballJump();
+            return;
+        }
+        if (!(event.getPacket() instanceof S12PacketEntityVelocity))
             return;
         S12PacketEntityVelocity p = (S12PacketEntityVelocity) event.getPacket();
-        if (p.getEntityID() == mc.thePlayer.getEntityId())
-            velocities.add(new double[]{p.getMotionX() / 8000.0, p.getMotionY() / 8000.0, p.getMotionZ() / 8000.0});
+        if (p.getEntityID() != mc.thePlayer.getEntityId())
+            return;
+        if (usedFireballRecently()) {
+            startFireballJump();
+            return;
+        }
+        // a later knock is a real one, even in the middle of a fireball jump
+        selfLaunched = false;
+        velocities.add(new double[]{p.getMotionX() / 8000.0, p.getMotionY() / 8000.0, p.getMotionZ() / 8000.0});
     };
+
+    @EventLink
+    public final Listener<EventPacket.OutGoing> fireballListener = event -> {
+        if (!(event.getPacket() instanceof C08PacketPlayerBlockPlacement))
+            return;
+        ItemStack stack = ((C08PacketPlayerBlockPlacement) event.getPacket()).getStack();
+        if (stack != null && stack.getItem() instanceof ItemFireball)
+            fireballUsedAt = System.currentTimeMillis();
+    };
+
+    private boolean usedFireballRecently() {
+        return System.currentTimeMillis() - fireballUsedAt <= FIREBALL_WINDOW_MS;
+    }
+
+    private void startFireballJump() {
+        launchedAt = System.currentTimeMillis();
+        leftGround = false;
+        selfLaunched = true;
+    }
+
+    /** True from the knock of the player's own fireball until they land again. */
+    private boolean inFireballJump() {
+        if (!selfLaunched)
+            return false;
+        if (!mc.thePlayer.onGround)
+            leftGround = true;
+        else if (leftGround || System.currentTimeMillis() - launchedAt > LAUNCH_GRACE_MS)
+            selfLaunched = false;
+        return selfLaunched;
+    }
 
     @RequiresPlayer
     @EventLink
@@ -67,7 +126,7 @@ public class Clutch extends Module {
         double[] v;
         while ((v = velocities.poll()) != null)
             core.onVelocity(v[0], v[1], v[2]);
-        if (isScaffoldActive()) {
+        if (inFireballJump() || isScaffoldActive()) {
             core.reset();
             return;
         }

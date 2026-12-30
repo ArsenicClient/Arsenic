@@ -1,5 +1,6 @@
 package arsenic.gui.click;
 
+import arsenic.gui.click.impl.ConfigsComponent;
 import arsenic.gui.click.impl.GuiComponent;
 import arsenic.gui.click.impl.ModuleCategoryComponent;
 import arsenic.gui.click.impl.ModuleComponent;
@@ -32,6 +33,7 @@ import java.util.List;
  * <ul>
  *     <li>left-drag a header to move a panel (it snaps to the other panels' edges, hold Shift to move freely)</li>
  *     <li>right-click a header to fold / unfold the panel</li>
+ *     <li>click a module to toggle it, right-click it for its settings, middle-click it to bind a key</li>
  *     <li>scroll over a panel to scroll it, type anywhere to search</li>
  * </ul>
  * A panel never grows over another panel placed below it. Positions are saved in {@link GuiStyle}.
@@ -41,7 +43,7 @@ public final class ColumnLayout {
     private static final float HEADER_H = 34f;
     private static final float TOOLBAR_Y1 = 8f, TOOLBAR_H = 30f;
     private static final float PANELS_TOP = TOOLBAR_Y1 + TOOLBAR_H + 14f;
-    private static final float ROW_GAP = 4f;
+    private static final float ROW_GAP = 2f;
     /** Empty room kept under the last row of a scrolled panel, so the last setting always clears the bottom edge. */
     private static final float SCROLL_BOTTOM_PADDING = 28f;
     private static final float PANEL_GAP = 10f;
@@ -52,6 +54,7 @@ public final class ColumnLayout {
 
     private final List<Panel> panels = new ArrayList<>();   // draw order: last = on top
     private final GuiComponent guiComponent = new GuiComponent();
+    private final ConfigsComponent configsComponent = new ConfigsComponent();
     private final List<Button> buttons = new ArrayList<>();
     private Panel dragging;
     private float dragDX, dragDY;
@@ -87,21 +90,30 @@ public final class ColumnLayout {
         /** Rows drawn on the last frame (search / tier filters applied); only these take clicks. */
         List<ModuleComponent> visibleRows = new ArrayList<>();
         final boolean appearance;
+        /** Shows the Configs page instead of module rows (hosted like the Appearance panel). */
+        final boolean configs;
         final Object key = new Object(), headerKey = new Object(), closeKey = new Object();
         final AnimationTimer openTimer;
         float x, y, scroll, targetScroll, contentH, bodyH;
         boolean collapsed, visible = true, searchHidden;
 
         Panel(String id, String title, String icon, boolean appearance) {
+            this(id, title, icon, appearance, false);
+        }
+
+        Panel(String id, String title, String icon, boolean appearance, boolean configs) {
      this.id = id;
      this.title = title;
      this.icon = icon;
      this.appearance = appearance;
+     this.configs = configs;
      this.openTimer = new AnimationTimer(240, () -> !collapsed, TickMode.CUBIC);
         }
 
+        boolean hosted() { return appearance || configs; }
+
         boolean shown() { return visible && !searchHidden; }
- float width() { return appearance ? APPEARANCE_W : GuiStyle.get().getPanelWidth(); }
+ float width() { return hosted() ? APPEARANCE_W : GuiStyle.get().getPanelWidth(); }
         float bottom() { return y + HEADER_H + bodyH; }
 
  boolean inside(float mx, float my) {
@@ -118,7 +130,7 @@ public final class ColumnLayout {
 
         boolean inClose(float mx, float my) {
      float cx = x + width() - 17f, cy = y + HEADER_H / 2f;
-     return appearance && Math.abs(mx - cx) <= 11f && Math.abs(my - cy) <= 11f;
+     return hosted() && Math.abs(mx - cx) <= 11f && Math.abs(my - cy) <= 11f;
         }
 
  int enabledCount() {
@@ -165,12 +177,27 @@ public final class ColumnLayout {
         if (!addons.modules.isEmpty())
      finish(addons);
 
+        Panel configs = new Panel("CONFIGS", "Configs", M3Icons.CONFIGS, false, true);
+        configs.visible = false;
+        panels.add(configs);
+
         Panel appearance = new Panel("APPEARANCE", "Appearance", M3Icons.SETTINGS, true);
  appearance.visible = false;
         panels.add(appearance);
  placeDefaults(false);
 
         buttons.clear();
+        buttons.add(new Button(M3Icons.CONFIGS, () -> "Configs", () -> find("CONFIGS").visible, () -> {
+     Panel c = find("CONFIGS");
+     c.visible = !c.visible;
+     if (c.visible) {
+  c.collapsed = false;
+         toFront(c);
+         configsComponent.setCurrentCategory(true);
+     } else {
+         configsComponent.setCurrentCategory(false);
+     }
+        }));
         buttons.add(new Button(M3Icons.SETTINGS, () -> "Appearance", () -> find("APPEARANCE").visible, () -> {
      Panel a = find("APPEARANCE");
      a.visible = !a.visible;
@@ -182,7 +209,7 @@ public final class ColumnLayout {
         buttons.add(new Button(null, () -> allCollapsed() ? "Expand all" : "Collapse all", () -> false, () -> {
      boolean fold = !allCollapsed();
      for (Panel p : panels)
-  if (!p.appearance) {
+  if (!p.hosted()) {
       p.collapsed = fold;
       p.save();
          }
@@ -218,7 +245,7 @@ public final class ColumnLayout {
 
     private boolean allCollapsed() {
         for (Panel p : panels)
-     if (!p.appearance && !p.collapsed)
+     if (!p.hosted() && !p.collapsed)
          return false;
  return true;
     }
@@ -236,8 +263,9 @@ public final class ColumnLayout {
         for (Panel p : panels) {
      float[] saved = force ? null : GuiStyle.get().getPanelState(p.id);
      p.scroll = p.targetScroll = 0;
-     if (p.appearance) {
-  p.x = saved != null ? saved[0] : viewX2 - APPEARANCE_W - 12f;
+     if (p.appearance || p.configs) {
+         float defaultX = p.appearance ? viewX2 - APPEARANCE_W - 12f : viewX2 - APPEARANCE_W * 2f - 24f;
+  p.x = saved != null ? saved[0] : defaultX;
          p.y = saved != null ? saved[1] : viewY1 + PANELS_TOP;
   p.collapsed = false;
          continue;
@@ -291,7 +319,7 @@ public final class ColumnLayout {
         int oldRow = ModuleComponent.rowHeight;
         float oldColumn = ModuleComponent.columnWidth;
         float oldContent = ModuleCategoryComponent.contentWidth;
- ModuleComponent.rowHeight = GuiStyle.get().isCompactRows() ? 32 : 42;
+        ModuleComponent.rowHeight = GuiStyle.get().isCompactRows() ? 23 : 30;
         try {
      for (Panel p : new ArrayList<>(panels)) {
          if (!p.shown())
@@ -349,7 +377,7 @@ public final class ColumnLayout {
 
     private void updateSearchVisibility() {
         for (Panel p : panels) {
-     if (p.appearance || query.isEmpty()) {
+     if (p.hosted() || query.isEmpty()) {
   p.searchHidden = false;
          continue;
      }
@@ -365,7 +393,7 @@ public final class ColumnLayout {
 
     private boolean noResults() {
  for (Panel p : panels)
-     if (!p.appearance && !p.searchHidden)
+     if (!p.hosted() && !p.searchHidden)
   return false;
         return true;
     }
@@ -444,7 +472,7 @@ public final class ColumnLayout {
  float limit = viewY2 - 8f;
         float w = p.width();
         for (Panel q : panels) {
-     if (q == p || !q.shown() || q == dragging || p.appearance || q.appearance)
+     if (q == p || !q.shown() || q == dragging || p.hosted() || q.hosted())
   continue;
      boolean overlapX = q.x < p.x + w - 4f && q.x + q.width() > p.x + 4f;
      if (overlapX && q.y > p.y + HEADER_H * 0.5f)
@@ -462,16 +490,16 @@ public final class ColumnLayout {
         float maxBody = maxBodyFor(p, height);
 
  List<ModuleComponent> shown = new ArrayList<>();
-        if (!p.appearance)
+        if (!p.hosted())
             for (int i = 0; i < p.rows.size(); i++) {
   Module m = p.modules.get(i);
          if (style.isTierShown(m.getTier()) && ModuleComponent.matches(m, query))
       shown.add(p.rows.get(i));
             }
         p.visibleRows = shown;
-        if (!p.appearance && p.contentH <= 0f)
+        if (!p.hosted() && p.contentH <= 0f)
             p.contentH = shown.size() * (ModuleComponent.rowHeight + ROW_GAP);   // first frame estimate
-        float wanted = p.appearance ? Math.min(maxBody, 440f)
+        float wanted = p.hosted() ? Math.min(maxBody, 440f)
          : (shown.isEmpty() ? 0f : Math.min(maxBody, p.contentH + 8f));
         p.bodyH = wanted * open;
 
@@ -497,6 +525,10 @@ public final class ColumnLayout {
       ModuleCategoryComponent.contentWidth = w - 4f;
       guiComponent.drawLeft(new PosInfo(p.x + 6f, bodyTop - 6f), ri);
       guiComponent.subtractFromMaxScrollHeight(wanted);
+         } else if (p.configs) {
+      ModuleCategoryComponent.contentWidth = w - 4f;
+      configsComponent.drawLeft(new PosInfo(p.x + 6f, bodyTop - 6f), ri);
+      configsComponent.subtractFromMaxScrollHeight(wanted);
          } else {
       p.scroll += (p.targetScroll - p.scroll) * GuiStyle.scrollEase();
       if (Math.abs(p.targetScroll - p.scroll) < 0.5f)
@@ -568,7 +600,7 @@ public final class ColumnLayout {
 
         // right side: chevron (or close for the appearance panel), then the active-count pill
         float right = x2 - 10f;
- if (p.appearance) {
+ if (p.hosted()) {
      boolean closeHover = Hover.test(p.closeKey, right - 14f, cy - 11f, right + 4f, cy + 11f);
      if (closeHover)
   DrawUtils.drawRoundedRect(right - 14f, cy - 10f, right + 3f, cy + 10f, 8f, M3.alpha(text, 40));
@@ -608,6 +640,10 @@ public final class ColumnLayout {
 
     /** Returns true when the click was used by the column layout. */
     public boolean mouseClick(int mx, int my, int button) {
+        Panel configsPanel = find("CONFIGS");
+        boolean onConfigs = configsPanel != null && configsPanel.shown() && configsPanel.inBody(mx, my);
+        if (!onConfigs)
+            configsComponent.clearFocus();
         for (Button b : buttons)
      if (button == 0 && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
          SoundUtils.chordOpen();
@@ -622,15 +658,19 @@ public final class ColumnLayout {
             if (p.inHeader(mx, my)) {
   if (button == 0 && p.inClose(mx, my)) {
       p.visible = false;
+      if (p.configs)
+          configsComponent.setCurrentCategory(false);
       SoundUtils.chordEnum();
   } else if (button == 0) {
       dragging = p;
       dragDX = mx - p.x;
       dragDY = my - p.y;
          } else if (button == 1) {
-      if (p.appearance)
+      if (p.hosted()) {
           p.visible = false;
-      else {
+          if (p.configs)
+              configsComponent.setCurrentCategory(false);
+      } else {
    p.collapsed = !p.collapsed;
           p.save();
           saveConfig();
@@ -642,6 +682,8 @@ public final class ColumnLayout {
      if (p.inBody(mx, my)) {
   if (p.appearance)
       guiComponent.clickChildren(mx, my, button);
+  else if (p.configs)
+      configsComponent.clickChildren(mx, my, button);
          else
       for (ModuleComponent row : new ArrayList<>(p.visibleRows))
    if (row.handleClick(mx, my, button))
@@ -659,6 +701,7 @@ public final class ColumnLayout {
      for (ModuleComponent row : p.rows)
          row.handleRelease(mx, my, state);
         guiComponent.handleRelease(mx, my, state);
+        configsComponent.handleRelease(mx, my, state);
     }
 
     private void endDrag() {
@@ -676,6 +719,8 @@ public final class ColumnLayout {
   continue;
      if (p.appearance)
          guiComponent.scroll(dir * 30);
+     else if (p.configs)
+         configsComponent.scroll(dir * 30);
      else
          p.targetScroll += dir * 30;
      return;

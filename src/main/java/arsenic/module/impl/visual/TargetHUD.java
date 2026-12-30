@@ -46,6 +46,7 @@ public class TargetHUD extends Module {
 
     public final EnumProperty<TargetHUDMode> mode = new EnumProperty<>("Mode", TargetHUDMode.Face);
     public final DoubleProperty fadeTime = new DoubleProperty("Fade Time (s)", new DoubleValue(1, 10, 3, 0.5));
+    public final DoubleProperty opacity = new DoubleProperty("Opacity", new DoubleValue(0, 100, 80, 1));
     public final BooleanProperty editPosition = new BooleanProperty("Edit Position", false);
     public final BooleanProperty stick = new BooleanProperty("Stick", false);
 
@@ -143,10 +144,15 @@ public class TargetHUD extends Module {
         }
     };
 
+    /** Opacity setting as a 0..1 factor. */
+    private float opacityFactor() {
+        return MathUtils.clamp01((float) (opacity.getValue().getInput() / 100.0));
+    }
+
     @RequiresPlayer
     @EventLink
     public final Listener<EventShader.Blur> blurListener = event -> {
-        if (stick.getValue() || target == null || animatedScale <= 0.05f)
+        if (stick.getValue() || target == null || animatedScale <= 0.05f || opacityFactor() <= 0.01f)
             return;
         float x = HudStyle.snap(hud.x);
         float y = HudStyle.snap(hud.y);
@@ -207,8 +213,8 @@ public class TargetHUD extends Module {
     }
 
     private void drawFaceMode(AbstractClientPlayer target, float scale) {
-        float alpha = MathUtils.clamp01(scale);
-        int cardAlpha = (int) (205 * alpha);
+        float alpha = MathUtils.clamp01(scale) * opacityFactor();
+        int cardAlpha = (int) (255 * alpha);
         float x = HudStyle.snap(hud.x);
         float y = HudStyle.snap(hud.y);
         float hudWidth = FACE_W;
@@ -296,8 +302,8 @@ public class TargetHUD extends Module {
     }
 
     private void drawSimpleMode(AbstractClientPlayer target, float scale) {
-        float alpha = MathUtils.clamp01(scale);
-        int cardAlpha = (int) (205 * alpha);
+        float alpha = MathUtils.clamp01(scale) * opacityFactor();
+        int cardAlpha = (int) (255 * alpha);
         float x = HudStyle.snap(hud.x);
         float y = HudStyle.snap(hud.y);
         float hudWidth = SIMPLE_W;

@@ -25,9 +25,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The configs in the Configs folder and which one is selected. The selected config is saved whenever a setting changes,
- * so switching configs never loses anything. Operations that can fail for a reason the user should see throw
- * {@link IllegalArgumentException} with a message meant for them.
+ * The configs in the Configs folder and which one is selected. With auto-save on, the selected config is saved
+ * whenever a setting changes, so switching configs never loses anything. With auto-save off, only an explicit save
+ * writes the selected config file; changes stay in memory and are reported by {@link #hasUnsavedChanges()}.
+ * Operations that can fail for a reason the user should see throw {@link IllegalArgumentException} with a message
+ * meant for them.
  */
 public class ConfigManager implements ISerializable {
 
@@ -53,7 +55,28 @@ public class ConfigManager implements ISerializable {
         t.setDaemon(true);
         return t;
     });
-    private java.util.concurrent.ScheduledFuture<?> pendingSaveTask;
+
+    /** A debounced save: the json is captured on the game thread, the background task only writes it. */
+    private static final class PendingSave {
+        final ModuleConfig target;
+        final JsonObject modules;
+        JsonObject client;
+        java.util.concurrent.ScheduledFuture<?> future;
+
+        PendingSave(ModuleConfig target, JsonObject modules, JsonObject client) {
+            this.target = target;
+            this.modules = modules;
+            this.client = client;
+        }
+    }
+
+    private PendingSave pending;
+    /** Auto-save the selected config file on changes. Always persisted in clientConfig.json. */
+    private boolean autoSave = true;
+    /** Settings in memory differ from the last written config while auto-save is off. */
+    private boolean dirty;
+    /** The module json last written (or loaded), to tell whether the current settings are unsaved. */
+    private JsonObject savedSnapshot;
 
     public synchronized int initialize() {
         if (!configDirectory.isDirectory())
@@ -83,9 +106,16 @@ public class ConfigManager implements ISerializable {
             currentConfig = pick;
             pick.loadConfig();
         }
+        savedSnapshot = currentConfig == null ? null : currentJson();
+        dirty = false;
         saveClientConfig();
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> saveConfig(true), "Arsenic config save"));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (autoSave)
+                saveConfigNow();
+            else
+                saveClientConfig();
+        }, "Arsenic config save"));
         return configs.size();
     }
 
@@ -228,52 +258,168 @@ public class ConfigManager implements ISerializable {
 
     /* ---------------------------------------------------------------- saving */
 
-    /** Saves the selected config and clientConfig.json. Debounced by default to prevent frame stutter. */
-    public synchronized void saveConfig() {
-        saveConfig(false);
+    /** Whether changes to the selected config are saved automatically. */
+    public synchronized boolean isAutoSave() {
+        return autoSave;
     }
 
     /**
-     * Saves the selected config and clientConfig.json.
-     * @param synchronous if true, writes immediately on the calling thread; if false, debounces on a background thread.
+     * Turns auto-save on or off. Switching it on while there are unsaved changes saves them. The setting itself is
+     * always written to clientConfig.json, so it survives restarts even with auto-save off.
      */
-    public synchronized void saveConfig(boolean synchronous) {
-        if (applying)
+    public synchronized void setAutoSave(boolean on) {
+        if (autoSave == on)
             return;
-        if (synchronous) {
-            if (pendingSaveTask != null) {
-                pendingSaveTask.cancel(false);
-                pendingSaveTask = null;
+        if (!on && pending != null) {
+            // Finish a module save requested while auto-save was still on, then drop its stale client snapshot
+            PendingSave p = pending;
+            pending = null;
+            if (p.future != null)
+                p.future.cancel(false);
+            if (p.modules != null && p.target != null)
+                writeSnapshot(p.target, p.modules, null);
+        }
+        if (on)
+            cancelPending();
+        boolean unsaved = false;
+        if (on && currentConfig != null) {
+            try {
+                unsaved = savedSnapshot == null || !currentJson().equals(savedSnapshot);
+            } catch (Exception e) {
+                unsaved = true;
             }
-            performSave();
-            return;
         }
-        if (pendingSaveTask != null) {
-            pendingSaveTask.cancel(false);
+        autoSave = on;
+        if (on) {
+            if (unsaved) {
+                saveConfigNow();
+            } else {
+                dirty = false;
+                saveClientConfig();
+            }
+        } else {
+            refreshDirty();
+            saveClientConfig();
         }
-        pendingSaveTask = saveExecutor.schedule(this::safePerformSave, 350, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
-    private synchronized void safePerformSave() {
+    /** True while auto-save is off and the settings in memory differ from the last written config. */
+    public synchronized boolean hasUnsavedChanges() {
+        return dirty;
+    }
+
+    /** Recomputes {@link #hasUnsavedChanges()} from the current settings; cheap enough to poll in the configs page. */
+    public synchronized boolean refreshDirty() {
+        if (autoSave || currentConfig == null) {
+            dirty = false;
+            return false;
+        }
         try {
-            performSave();
+            JsonObject now = currentJson();
+            dirty = savedSnapshot == null || !now.equals(savedSnapshot);
+        } catch (Exception e) {
+            dirty = true;
+        }
+        return dirty;
+    }
+
+    /**
+     * Automatic save path, called whenever a setting changes. With auto-save on it debounces a background write of a
+     * snapshot captured here; with auto-save off it only marks the config as having unsaved changes. Client settings
+     * (theme, GUI style, selected config) are always saved, so they are kept either way.
+     */
+    public synchronized void saveConfig() {
+        if (applying)
+            return;
+        JsonObject client = captureClient();
+        if (!autoSave) {
+            scheduleSave(null, null, client);
+            refreshDirty();
+            return;
+        }
+        JsonObject modules = currentConfig == null ? null : currentJson();
+        if (currentConfig != null) {
+            savedSnapshot = modules;
+            dirty = false;
+        }
+        scheduleSave(currentConfig, modules, client);
+    }
+
+    /**
+     * Explicit save: writes the selected config and clientConfig.json right now, even with auto-save off.
+     * @return false if the config file could not be written
+     */
+    public synchronized boolean saveConfigNow() {
+        if (applying)
+            return false;
+        cancelPending();
+        boolean ok = true;
+        if (currentConfig != null) {
+            JsonObject modules = currentJson();
+            ok = IConfig.write(currentConfig.getDirectory(), modules);
+            if (!ok) {
+                Arsenic.getArsenic().getLogger().error("Could not save config {}", currentConfig.getDirectory());
+                dirty = true;
+            } else {
+                savedSnapshot = modules;
+                dirty = false;
+            }
+        }
+        saveClientConfig();
+        return ok;
+    }
+
+    private JsonObject captureClient() {
+        if (clientConfig == null)
+            return null;
+        try {
+            return clientConfig.getJson(new JsonObject());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void scheduleSave(ModuleConfig target, JsonObject modules, JsonObject client) {
+        if (pending != null && pending.future != null)
+            pending.future.cancel(false);
+        PendingSave p = new PendingSave(target, modules, client);
+        pending = p;
+        p.future = saveExecutor.schedule(() -> runPending(p), 350, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    private synchronized void runPending(PendingSave p) {
+        if (pending != p)
+            return;
+        pending = null;
+        try {
+            writeSnapshot(p.target, p.modules, p.client);
         } catch (Throwable t) {
             Arsenic.getArsenic().getLogger().error("Failed to save config in background", t);
         }
     }
 
-    private void performSave() {
-        if (applying)
-            return;
-        if (currentConfig != null)
-            currentConfig.saveConfig();
-        saveClientConfig();
+    private void writeSnapshot(ModuleConfig target, JsonObject modules, JsonObject client) {
+        if (target != null && modules != null && !IConfig.write(target.getDirectory(), modules))
+            Arsenic.getArsenic().getLogger().error("Could not save config {}", target.getDirectory());
+        if (client != null && clientConfig != null && !IConfig.write(clientConfig.getDirectory(), client))
+            Arsenic.getArsenic().getLogger().error("Could not save client config {}", clientConfig.getDirectory());
+    }
+
+    private void cancelPending() {
+        if (pending != null) {
+            if (pending.future != null)
+                pending.future.cancel(false);
+            pending = null;
+        }
     }
 
     public synchronized void saveClientConfig() {
         if (applying || clientConfig == null)
             return;
         clientConfig.saveConfig();
+        // keep a queued save from writing an older client snapshot over this one
+        if (pending != null)
+            pending.client = captureClient();
     }
 
     /* ---------------------------------------------------------------- operations */
@@ -287,9 +433,16 @@ public class ConfigManager implements ISerializable {
         }
         if (target == null || !target.exists())
             return false;
-        saveConfig(true);
+        if (autoSave) {
+            saveConfigNow();
+        } else {
+            // auto-save is off: switching configs must not overwrite the one we leave
+            cancelPending();
+        }
         currentConfig = target;
         target.loadConfig();
+        savedSnapshot = currentJson();
+        dirty = false;
         saveClientConfig();
         return true;
     }
@@ -305,12 +458,15 @@ public class ConfigManager implements ISerializable {
         if (existing != null && !overwrite && !isCurrent(name))
             throw new IllegalArgumentException("A config named \"" + existing.getName() + "\" already exists");
 
+        cancelPending();
         JsonObject data = currentJson();
         ModuleConfig target = existing != null ? existing : new ModuleConfig(fileFor(name));
         if (!IConfig.write(target.getDirectory(), data))
             throw new IllegalArgumentException("Could not write " + target.getDirectory().getName());
         configs.put(target.getName(), target);
         currentConfig = target;
+        savedSnapshot = data;
+        dirty = false;
         saveClientConfig();
         return target.getName();
     }
@@ -339,8 +495,9 @@ public class ConfigManager implements ISerializable {
             throw new IllegalArgumentException("A config named \"" + newName + "\" already exists");
 
         boolean wasCurrent = config == currentConfig;
-        if (wasCurrent)
-            saveConfig(true);
+        if (wasCurrent && autoSave)
+            saveConfigNow();
+        cancelPending();
         File target = fileFor(newName);
         try {
             if (newName.equalsIgnoreCase(config.getName())) {
@@ -367,7 +524,7 @@ public class ConfigManager implements ISerializable {
     /** Puts every module of the selected config back to its defaults (all off, no binds) and saves it. */
     public synchronized void resetCurrentConfig() {
         applyModules(new JsonObject());
-        saveConfig(true);
+        saveConfigNow();
     }
 
     /** The config as json text, for the clipboard. The selected one is saved first, so it is up to date. */
@@ -502,6 +659,8 @@ public class ConfigManager implements ISerializable {
     public void loadFromJson(JsonObject obj) {
         JsonElement name = obj.get("currentConfig");
         selectedName = name != null && name.isJsonPrimitive() ? name.getAsString() : null;
+        JsonElement auto = obj.get("autoSave");
+        autoSave = auto == null || !auto.isJsonPrimitive() || auto.getAsBoolean();
     }
 
     @Override
@@ -509,6 +668,7 @@ public class ConfigManager implements ISerializable {
         String name = currentConfig != null ? currentConfig.getName() : selectedName;
         if (name != null)
             obj.addProperty("currentConfig", name);
+        obj.addProperty("autoSave", autoSave);
         return obj;
     }
 

@@ -121,7 +121,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         }
     }
 
-    private final ConfigManager configManager;
+    private final ConfigManager configManager = Arsenic.getArsenic().getConfigManager();
     private final List<Hit> hits = new ArrayList<>();
 
     private final Field createField = new Field("Name the current settings...");
@@ -133,6 +133,9 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     private long tabSwitchTime = System.currentTimeMillis() - 1000L;
     private final AnimationTimer localTabTimer =
             new AnimationTimer(M3.DUR_MEDIUM, () -> tab == Tab.LOCAL, TickMode.CUBIC);
+    private final AnimationTimer autoSaveTimer =
+            new AnimationTimer(M3.DUR_MEDIUM, () -> configManager.isAutoSave(), TickMode.CUBIC);
+    private long dirtyCheckTime;
     /** The saved config being renamed, or null. */
     private String renaming;
     /** What a red "Sure?" button is waiting for (e.g. "delete:name" or "reset"), and since when. */
@@ -150,7 +153,6 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
 
     public ConfigsComponent() {
         super(ModuleCategory.CONFIGS);
-        this.configManager = Arsenic.getArsenic().getConfigManager();
 
         createField.onSubmit = this::createConfig;
         renameField.onSubmit = this::finishRename;
@@ -167,10 +169,12 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     @Override
     public void setCurrentCategory(boolean currentCategory) {
         super.setCurrentCategory(currentCategory);
-        if (currentCategory)
+        if (currentCategory) {
             refreshLocalList();
-        else
+            configManager.refreshDirty();
+        } else {
             unfocus();
+        }
     }
 
     /* ================================================================== drawing */
@@ -183,9 +187,14 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         if (Math.abs(targetScroll - scroll) < 0.5f)
             scroll = targetScroll;
 
-        if (System.currentTimeMillis() - localListTime > LIST_REFRESH_MS)
+        long now = System.currentTimeMillis();
+        if (now - localListTime > LIST_REFRESH_MS && renaming == null)
             refreshLocalList();
-        if (confirmKey != null && System.currentTimeMillis() - confirmTime > CONFIRM_MS)
+        if (!configManager.isAutoSave() && now - dirtyCheckTime > 350) {
+            dirtyCheckTime = now;
+            configManager.refreshDirty();
+        }
+        if (confirmKey != null && now - confirmTime > CONFIRM_MS)
             confirmKey = null;
 
         float x = pi.getX() + 2;
@@ -253,14 +262,14 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
 
     /** The last result (saved, loaded, an error...), fading out after a few seconds. */
     private float drawStatus(RenderInfo ri, float x, float y, float w) {
+        float h = 32;   // always reserved: if the page moved, the second click of a "Sure?" would land on another row
         Status s = status;
         if (s == null)
-            return y;
+            return y + h + 12;
         long age = System.currentTimeMillis() - s.time;
         if (age > STATUS_MS)
-            return y;
+            return y + h + 12;
         float pct = age > STATUS_MS - 600 ? (STATUS_MS - age) / 600f : 1f;
-        float h = 32;
         int tint = s.error ? M3.error() : M3.primary();
         DrawUtils.drawRoundedRect(x, y, x + w, y + h, 11f,
                 UITheme.alpha(UITheme.mix(M3.surfaceContainerHigh(), tint, 0.22f), pct));
@@ -276,6 +285,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
 
     private float drawLocal(RenderInfo ri, float x, float y, float w) {
         ModuleConfig current = configManager.getCurrentConfig();
+
+        y = drawAutoSaveRow(ri, x, y, w);
 
         sectionLabel(ri, "In use", x, y);
         y += 16;
@@ -293,15 +304,24 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         bx -= button(ri, bx, y + (cardH - bh) / 2f, bh, "Copy", Tone.NORMAL,
                 () -> copyToClipboard(null), true) + 6;
         bx -= button(ri, bx, y + (cardH - bh) / 2f, bh, "Save", Tone.PRIMARY, () -> {
-            configManager.saveConfig();
-            info("Saved " + configManager.getCurrentName());
+            confirmKey = null;
+            if (configManager.saveConfigNow())
+                info("Saved " + configManager.getCurrentName());
+            else
+                error("Could not save " + configManager.getCurrentName());
         }, true) + 12;
 
+        boolean unsaved = current != null && !configManager.isAutoSave() && configManager.hasUnsavedChanges();
         String name = current == null ? "None" : current.getName();
         ri.getFr().drawString(ellipsize(ri.getFr(), name, bx - x - 20, 1f), x + 16, y + 19, M3.onSurface(), ri.getFr().CENTREY);
         String meta = current == null ? "No config is selected"
-                : "Auto-saved  ·  " + modified(current);
-        small(ri, ellipsize(ri.getFr(), meta, bx - x - 20, 0.85f), x + 16, y + 38);
+                : unsaved ? "Unsaved changes  ·  " + modified(current)
+                : (configManager.isAutoSave() ? "Auto-saved  ·  " : "Saved  ·  ") + modified(current);
+        if (unsaved)
+            ri.getFr().drawString(ellipsize(ri.getFr(), meta, bx - x - 20, 0.85f), x + 16, y + 38,
+                    UITheme.alpha(M3.error(), 235), ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
+        else
+            small(ri, ellipsize(ri.getFr(), meta, bx - x - 20, 0.85f), x + 16, y + 38);
         y += cardH + 16;
 
         sectionLabel(ri, "Save as new", x, y);
@@ -330,12 +350,37 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         return y;
     }
 
+    /** Auto-save switch: whether the selected config file follows changes automatically. */
+    private float drawAutoSaveRow(RenderInfo ri, float x, float y, float w) {
+        float h = 46;
+        boolean hovered = hover(ri, x, y, x + w, y + h);
+        boolean on = configManager.isAutoSave();
+        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 12f,
+                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
+        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 12f, 1f,
+                hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120));
+        ri.getFr().drawString("Auto-save", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
+        ri.getFr().drawString(on ? "Saves the selected config after every change"
+                        : "Off: click Save to write changes yourself",
+                x + 16, y + 31, M3.alpha(M3.onSurfaceVariant(), 205),
+                ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
+        M3Components.switchControl(x + w - 42, y + (h - 26) / 2f, 26,
+                autoSaveTimer.getPercent(), hovered ? 1f : 0f);
+        hits.add(new Hit(x, y, x + w, y + h, () -> {
+            confirmKey = null;
+            boolean next = !configManager.isAutoSave();
+            configManager.setAutoSave(next);
+            info(next ? "Auto-save is on" : "Auto-save is off - save manually with Save");
+        }));
+        return y + h + 12;
+    }
+
     private float drawLocalRow(RenderInfo ri, ModuleConfig config, float x, float y, float w) {
         String name = config.getName();
         boolean active = configManager.isCurrent(name);
         boolean isRenaming = name.equals(renaming);
         float h = 44;
-        boolean hovered = hover(ri, x, y, x + w, y + h);
+        boolean hovered = rowHover(x, y, x + w, y + h);
 
         int fill = active ? UITheme.mix(M3.surfaceContainerHigh(), M3.secondaryContainer(), 0.62f)
                 : (hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
@@ -356,20 +401,25 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
             return y + h;
         }
 
-        // the buttons show on hover only, so the list stays readable
-        if (hovered || isConfirming("delete:" + name)) {
-            boolean sure = isConfirming("delete:" + name);
+        // Delete/Copy/Rename show on hover; Load stays visible on inactive rows so loading is obvious
+        boolean sureDelete = isConfirming("delete:" + name);
+        boolean sureLoad = isConfirming("load:" + name);
+        if (hovered || sureDelete) {
             if (!active)
-                bx -= button(ri, bx, by, bh, sure ? "Sure?" : "Delete", Tone.DANGER, () -> delete(name), sure) + 5;
+                bx -= button(ri, bx, by, bh, sureDelete ? "Sure?" : "Delete", Tone.DANGER, () -> delete(name), true) + 5;
             bx -= button(ri, bx, by, bh, "Copy", Tone.NORMAL, () -> copyToClipboard(name), true) + 5;
             bx -= button(ri, bx, by, bh, "Rename", Tone.NORMAL, () -> startRename(name), true) + 5;
-            if (!active)
-                bx -= button(ri, bx, by, bh, "Load", Tone.PRIMARY, () -> load(name), true) + 5;
+        }
+        if (!active) {
+            bx -= button(ri, bx, by, bh, sureLoad ? "Sure?" : "Load",
+                    sureLoad ? Tone.DANGER : Tone.PRIMARY, () -> load(name), true) + 5;
             bx -= 3;
-        } else if (active) {
+        } else if (!hovered && !sureDelete) {
             float chipW = UITheme.chip(ri.getFr(), "IN USE", bx, y + h / 2f, 14, UITheme.accent(),
                     UITheme.alpha(UITheme.accent(), 40));
             bx -= chipW + 8;
+        } else {
+            bx -= 3;
         }
 
         float textMax = bx - textX - 4;
@@ -429,7 +479,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
 
     private float drawOnlineRow(RenderInfo ri, OnlineConfig config, float x, float y, float w) {
         float h = 46;
-        boolean hovered = hover(ri, x, y, x + w, y + h);
+        boolean hovered = rowHover(x, y, x + w, y + h);
         DrawUtils.drawRoundedRect(x, y, x + w, y + h, 12f,
                 hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
         DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 12f, 1f,
@@ -552,8 +602,18 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         return s + "...";
     }
 
+    /**
+     * Hover of a row that holds buttons. It must stay true over those buttons: with exclusive ownership a button takes
+     * the cursor from its row, the row hides its buttons, and they flicker and miss clicks.
+     */
+    private static boolean rowHover(float x1, float y1, float x2, float y2) {
+        return !arsenic.gui.design.Hover.isSuppressed() && arsenic.gui.design.Hover.inside(x1, y1, x2, y2);
+    }
+
     private static boolean hover(RenderInfo ri, float x1, float y1, float x2, float y2) {
-        return arsenic.gui.design.Hover.testRect(x1, y1, x2, y2);
+        // still claims the cursor, so nothing under it lights up, but the result has no lag and no gaps while scrolling
+        arsenic.gui.design.Hover.testRect(x1, y1, x2, y2);
+        return rowHover(x1, y1, x2, y2);
     }
 
     private static String modified(ModuleConfig config) {
@@ -583,6 +643,13 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     }
 
     private void load(String name) {
+        configManager.refreshDirty();
+        if (!configManager.isAutoSave() && configManager.hasUnsavedChanges() && !isConfirming("load:" + name)) {
+            confirm("load:" + name);
+            info("Unsaved changes will be lost. Click Load again to load " + name + " (or Save first)");
+            return;
+        }
+        confirmKey = null;
         if (configManager.loadConfig(name))
             info("Loaded " + configManager.getCurrentName());
         else
@@ -782,7 +849,6 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         // the json is made here, on the game thread; only the request runs on its own thread
         String json;
         try {
-            configManager.saveConfig();
             json = configManager.exportConfig(null);
         } catch (IllegalArgumentException e) {
             error(e.getMessage());
@@ -823,10 +889,13 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     private void download(OnlineConfig config, boolean use) {
         try {
             String name = configManager.importConfig(config.configJson, config.name, false);
-            if (use && configManager.loadConfig(name))
-                info("Loaded " + name + " from " + config.author);
-            else
+            if (use) {
+                load(name);
+                if (configManager.isCurrent(name))
+                    info("Loaded " + name + " from " + config.author);
+            } else {
                 info("Saved " + name + " to My configs");
+            }
         } catch (IllegalArgumentException e) {
             error(e.getMessage());
         }
@@ -861,6 +930,8 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         int before = focusCount;
         for (Hit hit : new ArrayList<>(hits)) {
             if (hit.contains(mouseX, mouseY)) {
+                // drop this frame's hit areas so a click that changes the page cannot fire twice
+                hits.clear();
                 hit.action.run();
                 SoundUtils.chordEnum();
                 // a click that did not (re)focus a field ends typing in the focused one
@@ -885,6 +956,13 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     /** Clicking away from a field: rename is cancelled, the others just stop taking keys. */
     private void blur(Field field) {
         if (field == renameField)
+            renaming = null;
+        unfocus();
+    }
+
+    /** Drops keyboard focus from this page (used when a click goes somewhere else in the layout). */
+    public void clearFocus() {
+        if (focused == renameField)
             renaming = null;
         unfocus();
     }
