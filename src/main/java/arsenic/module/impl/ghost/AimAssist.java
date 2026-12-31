@@ -3,6 +3,8 @@ package arsenic.module.impl.ghost;
 import arsenic.module.property.Group;
 import arsenic.module.property.PropertyGroup;
 import arsenic.module.ModuleTier;
+import arsenic.injection.accessor.IMixinPlayerControllerMp;
+import arsenic.module.property.impl.BooleanProperty;
 import arsenic.module.property.impl.EnumProperty;
 import arsenic.module.property.impl.doubleproperty.DoubleValue;
 import arsenic.module.property.impl.doubleproperty.DoubleProperty;
@@ -52,6 +54,8 @@ public class AimAssist extends Module {
     public final EnumProperty<AimTarget> aimTarget = new EnumProperty<>("Target", AimTarget.Body);
     /** Also limited by the Distance setting of TargetManager. */
     public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(3, 10, 8, 0.1));
+    /** Stops aiming while a block is being broken, so the crosshair stays on it. */
+    public final BooleanProperty pauseWhileMining = new BooleanProperty("Pause While Mining", false);
 
     @ShowWhen(property = "Rotation Mode", is = "Heuristics")
     @PropertyGroup(Group.ADVANCED)
@@ -135,6 +139,9 @@ public class AimAssist extends Module {
 
     private EntityLivingBase pickTarget() {
         if (!mc.gameSettings.keyBindAttack.isKeyDown() || mc.currentScreen != null)
+            return null;
+        if (pauseWhileMining.getValue() && mc.playerController != null
+                && ((IMixinPlayerControllerMp) mc.playerController).isHittingBlock())
             return null;
         KillAura killAura = Arsenic.getArsenic().getModuleManager().getModuleByClass(KillAura.class);
         if (killAura.isEnabled() && killAura.target != null)

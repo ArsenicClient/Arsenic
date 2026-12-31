@@ -7,6 +7,8 @@ import arsenic.main.Arsenic;
 import arsenic.module.ModuleManager;
 import arsenic.module.impl.client.Cape;
 import arsenic.module.impl.client.CapeHandler;
+import arsenic.module.impl.client.SkinChanger;
+import net.minecraft.client.network.NetworkPlayerInfo;
 import arsenic.module.impl.ghost.HitSelect;
 import arsenic.module.impl.movement.NoJumpDelay;
 import arsenic.utils.java.BindUtils;
@@ -204,6 +206,28 @@ public final class PlayerHooks {
                 return capeHandler.getCapeLocation();
         }
         return null;
+    }
+
+    /** AbstractClientPlayer.getLocationSkin HEAD. Null keeps vanilla. */
+    public static ResourceLocation getLocationSkin(AbstractClientPlayer self) {
+        if (Minecraft.getMinecraft().thePlayer != self) return null;
+        SkinChanger skinChanger = Arsenic.getInstance().getModuleManager().getModuleByClass(SkinChanger.class);
+        return skinChanger == null ? null : skinChanger.getSkin();
+    }
+
+    /** AbstractClientPlayer.getSkinType HEAD: the arm model that goes with the skin. Null keeps vanilla. */
+    public static String getSkinType(AbstractClientPlayer self) {
+        if (Minecraft.getMinecraft().thePlayer != self) return null;
+        SkinChanger skinChanger = Arsenic.getInstance().getModuleManager().getModuleByClass(SkinChanger.class);
+        return skinChanger == null ? null : skinChanger.getSkinType();
+    }
+
+    /** NetworkPlayerInfo.getLocationSkin HEAD: the head in the player list. Null keeps vanilla. */
+    public static ResourceLocation getPlayerListSkin(NetworkPlayerInfo self) {
+        EntityPlayerSP player = Minecraft.getMinecraft().thePlayer;
+        if (player == null || !player.getName().equals(self.getGameProfile().getName())) return null;
+        SkinChanger skinChanger = Arsenic.getInstance().getModuleManager().getModuleByClass(SkinChanger.class);
+        return skinChanger == null ? null : skinChanger.getSkin();
     }
 
     /** MovementInputFromOptions.updatePlayerMoveState RETURN. */

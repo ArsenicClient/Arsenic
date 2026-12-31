@@ -2603,6 +2603,14 @@ public final class FakeLobby {
 }
 ```
 
+### arsenic.utils.java.FilePicker
+
+```java
+public final class FilePicker {
+    /** Asks the user for a PNG file. Blocks until the window is closed, so never call it on the game thread. */ public static File choosePng(String title) throws Exception;
+}
+```
+
 ### arsenic.utils.java.FileUtils
 
 ```java
