@@ -1,5 +1,7 @@
 package arsenic.gui.hud;
 
+import arsenic.gui.click.GuiStyle;
+import arsenic.gui.design.Backdrop;
 import arsenic.gui.design.M3;
 import arsenic.gui.design.M3Icons;
 import arsenic.main.Arsenic;
@@ -8,6 +10,7 @@ import arsenic.utils.font.FontRendererExtension;
 import arsenic.utils.java.MathUtils;
 import arsenic.utils.java.SoundUtils;
 import arsenic.utils.render.DrawUtils;
+import arsenic.utils.render.shader.LiquidGlass;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.input.Keyboard;
@@ -139,12 +142,19 @@ public class HudEditorScreen extends GuiScreen {
         FontRendererExtension<?> bodyFr = HudStyle.body();
         FontRendererExtension<?> labelFr = HudStyle.label();
 
+        // Liquid Glass panes refract what the screen drew before them: give the editor the same
+        // blurred world backdrop as the ClickGUI, then capture it, or the panes would sample the
+        // HUD pass's live backdrop and shimmer with the game behind
+        if (GuiStyle.liquid())
+            Backdrop.draw(width, height);
         DrawUtils.drawRect(0, 0, width, height, M3.alpha(M3.scrim(), 115));
 
         float onePx = 1f / Math.max(1f, HudStyle.scaleFactor());
         int centerGridCol = M3.alpha(M3.outlineVariant(), 55);
         DrawUtils.drawRect(0, HudStyle.snap(height / 2f - onePx * 0.5f), width, HudStyle.snap(height / 2f + onePx * 0.5f), centerGridCol);
         DrawUtils.drawRect(HudStyle.snap(width / 2f - onePx * 0.5f), 0, HudStyle.snap(width / 2f + onePx * 0.5f), height, centerGridCol);
+        if (GuiStyle.liquid())
+            LiquidGlass.capture();
 
         if (bodyFr != null && labelFr != null) {
             // the elements are previewed at the HUD scale, in HUD units, like in game
