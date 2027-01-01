@@ -253,6 +253,50 @@ public class DrawUtils extends UtilityClass {
         RenderUtils.endBlend();
     }
 
+    /**
+     * Refractive glass over the captured backdrop (Liquid Glass preset).
+     *
+     * @param tint    colour laid over the backdrop; its alpha is how much it covers
+     * @param opacity fades the whole pane
+     * @return false when nothing was drawn and the caller should use its normal surface
+     */
+    public static boolean drawLiquidGlass(float x, float y, float x1, float y1, float radius,
+            int tint, float opacity, boolean light) {
+        ShaderUtil shader = arsenic.utils.render.shader.LiquidGlass.shader();
+        if (shader == null)
+            return false;
+        float width = x1 - x, height = y1 - y;
+        if (width <= 0f || height <= 0f || opacity <= 0f)
+            return true;
+        float sf = scaleFactor();
+        float shortSide = Math.min(width, height) * sf;
+
+        RenderUtils.resetColor();
+        RenderUtils.startBlend();
+        RenderUtils.applyGuiBlend();
+        RenderUtils.setAlphaLimit(0);
+        RenderUtils.bindTextureOnUnit(arsenic.utils.render.shader.LiquidGlass.TEXTURE_UNIT,
+                arsenic.utils.render.shader.LiquidGlass.texture());
+        shader.init();
+        setupSdfUniforms(x, y, width, height, radius, 2f, shader);
+        shader.setUniformi("backdrop", arsenic.utils.render.shader.LiquidGlass.TEXTURE_UNIT);
+        shader.setUniformf("screenSize", mc.displayWidth, mc.displayHeight);
+        shader.setUniformf("tint", ((tint >> 16) & 0xFF) / 255f, ((tint >> 8) & 0xFF) / 255f,
+                (tint & 0xFF) / 255f, ((tint >>> 24) & 0xFF) / 255f);
+        shader.setUniformf("opacity", Math.min(1f, opacity));
+        // larger panes behave like thicker glass: a wider rim, a stronger bend, a softer frost
+        float bezel = Math.min(30f * sf, shortSide * 0.46f);
+        shader.setUniformf("bezel", bezel);
+        shader.setUniformf("depth", bezel * 1.5f);
+        shader.setUniformf("blurRadius", Math.min(5f * sf, shortSide * 0.07f));
+        shader.setUniformf("unit", Math.max(1f, sf));
+        shader.setUniformf("light", light ? 1f : 0f);
+        drawSdfQuad(x, y, width, height, 2f);
+        shader.unload();
+        RenderUtils.endBlend();
+        return true;
+    }
+
     public static void drawShaderRect(float x, float y, float width, float height, float radius, int c) {
         Color color = new Color((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, (c >> 24) & 0xFF);
         RenderUtils.resetColor();

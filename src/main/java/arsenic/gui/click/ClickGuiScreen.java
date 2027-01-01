@@ -295,6 +295,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
         boolean captured = false;
         if (scaleStyle) {
             Backdrop.draw(width, height);
+            arsenic.utils.render.shader.LiquidGlass.capture();
             if (scaleProgress < 1f) {
                 try {
                     scaleFbo = arsenic.utils.render.shader.ShaderUtil.createFrameBuffer(scaleFbo);
@@ -324,6 +325,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
             }
 
             Backdrop.draw(width, height);
+            arsenic.utils.render.shader.LiquidGlass.capture();
         }
 
         RenderInfo ri = new RenderInfo(mouseX, mouseY, getFontRenderer(), this);
@@ -634,8 +636,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
     private void drawTray() {
         int tray = M3.mix(M3.surfaceContainer(), M3.surfaceContainerLow(), 0.5f) | 0xFF000000;
         float r = 16f;
-        DrawUtils.drawRoundedRect(trayX1, trayY1, trayX2, trayY2, r, tray);
-        DrawUtils.drawRoundedOutline(trayX1, trayY1, trayX2, trayY2, r, 1f, M3.alpha(M3.outlineVariant(), 130));
+        arsenic.gui.design.M3Components.pane(trayX1, trayY1, trayX2, trayY2, r, tray, 1f, M3.alpha(M3.outlineVariant(), 130));
     }
 
     // ---- list edge fade ----

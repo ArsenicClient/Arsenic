@@ -81,7 +81,7 @@ public class ItemAlerts extends Module {
     public final Listener<EventRender2D> onRender = event -> {
         if (!hud.getValue() || lastAlert.getTime() > 4000 || lastText.isEmpty()) return;
         int width = Math.max(120, mc.fontRendererObj.getStringWidth(lastText) + 12);
-        DrawUtils.drawRoundedRect(4, 340, 4 + width, 356, 5, 0x96121212);
+        arsenic.gui.design.M3Components.pane(4, 340, 4 + width, 356, 5, 0x96121212, 1f, 0);
         mc.fontRendererObj.drawStringWithShadow(lastText, 10, 344, 0xFFFFFFFF);
     };
 }

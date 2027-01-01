@@ -484,6 +484,7 @@ public final class RenderHooks {
             long start = FrameProfiler.start();
             int gpu = FrameProfiler.gpuBegin(GPU_RENDER_2D);
             try {
+                arsenic.utils.render.shader.LiquidGlass.captureScene();
                 Arsenic.getInstance().getEventManager().post(new EventRender2D(partialTicks, sr));
             } finally {
                 FrameProfiler.gpuEnd(GPU_RENDER_2D, gpu);

@@ -52,6 +52,7 @@ public class Nametags extends Module {
     @RequiresPlayer
     @EventLink
     public final Listener<EventRenderWorldLast> renderListener = event -> {
+        arsenic.utils.render.shader.LiquidGlass.captureScene();
         IMixinRenderManager renderManager = (IMixinRenderManager) mc.getRenderManager();
         double renderPosX = renderManager.getRenderPosX();
         double renderPosY = renderManager.getRenderPosY();
@@ -173,8 +174,7 @@ public class Nametags extends Module {
         int borderCol = isFriend
                 ? M3.alpha(M3.tertiary(), 210)
                 : M3.alpha(M3.outlineVariant(), 145);
-        DrawUtils.drawRoundedRect(x1, y1, x2, y2, 4.5f, bgCol);
-        DrawUtils.drawRoundedOutline(x1, y1, x2, y2, 4.5f, 1f, borderCol);
+        arsenic.gui.design.M3Components.pane(x1, y1, x2, y2, 4.5f, bgCol, 1f, borderCol);
 
         // Bottom M3 health bar
         int hpBarCol = healthBarColor(healthRatio);
@@ -247,9 +247,8 @@ public class Nametags extends Module {
         // Draw tonal M3 item slots first while 2D blend state is clean
         for (int i = 0; i < items.size(); i++) {
             float sx = startX + i * (slotSize + slotGap);
-            DrawUtils.drawRoundedRect(sx, slotY, sx + slotSize, slotY + slotSize, 4f,
-                    M3.alpha(M3.surfaceContainerLow(), 205));
-            DrawUtils.drawRoundedOutline(sx, slotY, sx + slotSize, slotY + slotSize, 4f, 0.8f,
+            arsenic.gui.design.M3Components.pane(sx, slotY, sx + slotSize, slotY + slotSize, 4f,
+                    M3.alpha(M3.surfaceContainerLow(), 205), 0.8f,
                     M3.alpha(M3.outlineVariant(), 130));
         }
 

@@ -126,8 +126,7 @@ public class ColourProperty extends SerializableProperty<Integer> {
                 }
 
                 M3Controls.checker(swatchX1, swatchY1, x2, swatchY2, radius, swatchHeight / 3f);
-                DrawUtils.drawRoundedRect(swatchX1, swatchY1, x2, swatchY2, radius, getValue());
-                DrawUtils.drawRoundedOutline(swatchX1, swatchY1, x2, swatchY2, radius, 1f,
+                arsenic.gui.design.M3Components.pane(swatchX1, swatchY1, x2, swatchY2, radius, getValue(), 1f,
                         M3.mix(M3.alpha(M3.outline(), 150), M3.primary(), Math.max(hover, openPct)));
 
                 layout();

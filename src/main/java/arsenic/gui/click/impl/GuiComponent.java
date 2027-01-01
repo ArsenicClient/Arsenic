@@ -101,8 +101,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
 
             int fill = active ? M3.mix(M3.surfaceContainerHigh(), M3.secondaryContainer(), 0.58f)
                     : (hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-            DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 14f, fill);
-            DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 14f, 1f,
+            arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 14f, fill, 1f,
                     active ? M3.alpha(M3.primary(), 165)
                            : (hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120)));
 
@@ -152,8 +151,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         y += 18;
 
         float cardH = 78;
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + cardH, 14f, M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + cardH, 14f, 1f, M3.alpha(M3.outlineVariant(), 120));
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + cardH, 14f, M3.surfaceContainerHigh(), 1f, M3.alpha(M3.outlineVariant(), 120));
 
         Theme current = Arsenic.getArsenic().getThemeManager().getCurrentTheme();
         ri.getFr().drawString(current.getName(), x + 16, y + 17, M3.onSurface(), ri.getFr().CENTREY);
@@ -353,15 +351,14 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         boolean rowHover = Hover.test(SCALE_KEY, x, y, x + rowW, y + h);
         scaleHover = rowHover;
         int fill = scaleDragging || rowHover ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh();
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f, fill);
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, 1f, M3.alpha(M3.outlineVariant(), 120));
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 12f, fill, 1f, M3.alpha(M3.outlineVariant(), 120));
 
         ri.getFr().drawString("GUI scale", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
         ri.getFr().drawString("Zoom of this whole menu", x + 16, y + 31,
                 M3.alpha(M3.onSurfaceVariant(), 205), ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
         String val = Math.round(value * 100f) + " %";
         ri.getFr().drawString(val, x + rowW - 16 - ri.getFr().getWidth(val), y + 16,
-                scaleDragging ? M3.primary() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
+                scaleDragging ? M3.accentText() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
 
         if (scaleDragging) {
             Hover.suppress(true);
@@ -387,15 +384,14 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         float pct = (value - HUD_SCALE_MIN) / (HUD_SCALE_MAX - HUD_SCALE_MIN);
         boolean rowHover = Hover.test(HUD_SCALE_KEY, x, y, x + rowW, y + h);
         int fill = hudScaleDragging || rowHover ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh();
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f, fill);
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, 1f, M3.alpha(M3.outlineVariant(), 120));
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 12f, fill, 1f, M3.alpha(M3.outlineVariant(), 120));
 
         ri.getFr().drawString("HUD scale", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
         ri.getFr().drawString("Size of HUD elements and the HUD editor", x + 16, y + 31,
                 M3.alpha(M3.onSurfaceVariant(), 205), ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
         String val = Math.round(value * 100f) + " %";
         ri.getFr().drawString(val, x + rowW - 16 - ri.getFr().getWidth(val), y + 16,
-                hudScaleDragging ? M3.primary() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
+                hudScaleDragging ? M3.accentText() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
 
         if (hudScaleDragging) {
             Hover.suppress(true);
@@ -424,15 +420,14 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         }
         boolean rowHover = Hover.test(OPACITY_KEY, x, y, x + rowW, y + h);
         int fill = opacityDragging || rowHover ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh();
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f, fill);
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, 1f, M3.alpha(M3.outlineVariant(), 120));
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 12f, fill, 1f, M3.alpha(M3.outlineVariant(), 120));
 
         ri.getFr().drawString("Background opacity", x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);
         ri.getFr().drawString("How strongly the shader shows through", x + 16, y + 31,
                 M3.alpha(M3.onSurfaceVariant(), 205), ri.getFr().getScaleModifier(0.85f), ri.getFr().CENTREY);
         String val = style.getBgOpacity() + " %";
         ri.getFr().drawString(val, x + rowW - 16 - ri.getFr().getWidth(val), y + 16,
-                opacityDragging ? M3.primary() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
+                opacityDragging ? M3.accentText() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
 
         float active = Math.max(opacityGrabTimer.getPercent(), rowHover ? 0.6f : 0f);
         M3Components.sliderControl(trackX1, trackMidY, trackX2 - trackX1,
@@ -452,8 +447,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
     }
 
     private void drawPreview(float x, float y, float w, float h, GuiStyle.Preset preset) {
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, 7f, M3.surfaceContainerLowest());
-        DrawUtils.drawRoundedOutline(x, y, x + w, y + h, 7f, 1f, M3.alpha(M3.outlineVariant(), 100));
+        arsenic.gui.design.M3Components.pane(x, y, x + w, y + h, 7f, M3.surfaceContainerLowest(), 1f, M3.alpha(M3.outlineVariant(), 100));
         if (preset.background)
             DrawUtils.drawGradientRoundedRect(x, y, x + w, y + h, 7f,
                     M3.alpha(M3.primary(), preset.backgroundOpacity * 2),
@@ -475,9 +469,8 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         float h = 44;
         boolean hovered = Hover.test(label, x, y, x + rowW, y + h);
 
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f,
-                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, binding ? 1.5f : 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 12f,
+                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh(), binding ? 1.5f : 1f,
                 binding ? M3.alpha(M3.primary(), 220)
                         : (hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120)));
 
@@ -489,7 +482,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         float valueW = ri.getFr().getWidth(value);
         float start = x + rowW - 16 - arrowW - 6 - valueW;
         ri.getFr().drawString(value, start, y + h / 2f,
-                binding ? M3.primary() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
+                binding ? M3.accentText() : M3.onSurfaceVariant(), ri.getFr().CENTREY);
         M3Icons.drawLeft(M3Icons.CHEVRON_RIGHT, x + rowW - 16 - arrowW, y + h / 2f,
                 binding ? M3.primary() : M3.alpha(M3.onSurfaceVariant(), 185));
 
@@ -502,9 +495,8 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         float h = 44;
         boolean hovered = Hover.test(label, x, y, x + rowW, y + h);
 
-        DrawUtils.drawRoundedRect(x, y, x + rowW, y + h, 12f,
-                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh());
-        DrawUtils.drawRoundedOutline(x, y, x + rowW, y + h, 12f, 1f,
+        arsenic.gui.design.M3Components.pane(x, y, x + rowW, y + h, 12f,
+                hovered ? M3.surfaceContainerHighest() : M3.surfaceContainerHigh(), 1f,
                 hovered ? M3.alpha(M3.outline(), 150) : M3.alpha(M3.outlineVariant(), 120));
 
         ri.getFr().drawString(label, x + 16, y + 16, M3.onSurface(), ri.getFr().CENTREY);

@@ -424,8 +424,7 @@ public final class ColumnLayout {
 
         // search field: typing anywhere goes here
  boolean typing = !query.isEmpty();
-        DrawUtils.drawRoundedRect(x, y1, x + searchW, y2, h / 2f, M3.alpha(M3.surfaceContainerHigh(), 245));
- DrawUtils.drawRoundedOutline(x, y1, x + searchW, y2, h / 2f, typing ? 1.5f : 1f,
+        arsenic.gui.design.M3Components.pane(x, y1, x + searchW, y2, h / 2f, M3.alpha(M3.surfaceContainerHigh(), 245), typing ? 1.5f : 1f,
   M3.alpha(typing ? M3.primary() : M3.outlineVariant(), typing ? 220 : 120));
         M3Icons.drawLeft(M3Icons.SEARCH, x + 10f, cy, typing ? M3.primary() : M3.onSurfaceVariant());
  float textX = x + 32f, room = searchW - 32f - 12f;
