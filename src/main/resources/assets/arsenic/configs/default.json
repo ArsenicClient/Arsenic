@@ -1,84 +1,2744 @@
 {
-  "JumpReset": {
+  "Clicker": {
     "bind": 0,
-    "enabled": false,
-    "Chance": {
-      "value": 0.83
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": false,
+    "Cps": {
+      "min": 20.0,
+      "max": 20.0
+    },
+    "Weapon Only": {
+      "enabled": false
+    },
+    "Click Sounds": {
+      "enabled": true
     }
   },
-  "Trajectories": {
+  "Speedometer": {
     "bind": 0,
+    "bindMode": "TOGGLE",
     "enabled": false,
-    "Ghost Bow Charge": {
+    "hidden": false,
+    "hud": {
+      "Speedometer": {
+        "x": 4,
+        "y": 500
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoUber": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Oof Streak": {
+      "value": 400.0
+    },
+    "Insertion Delay (s)": {
+      "value": 10.0
+    },
+    "Insertion Hold (s)": {
+      "value": 0.5
+    },
+    "Self-checkout Bounty": {
+      "value": 5000.0
+    },
+    "Chase Range": {
+      "value": 7.0
+    },
+    "Arena Radius": {
+      "value": 45.0
+    },
+    "Cluster Radius": {
+      "value": 8.0
+    },
+    "Auto /oof": {
       "enabled": true
     },
-    "Color:": {
+    "Tactical Insertion": {
+      "enabled": true
+    },
+    "Self-checkout": {
+      "enabled": true
+    },
+    "Keep Pitblob Pants On": {
+      "enabled": true
+    },
+    "Move To Crowd": {
+      "enabled": true
+    },
+    "Avoid Slimes": {
+      "enabled": true
+    },
+    "Friend Diamond Chest": {
+      "enabled": true
+    },
+    "Chat Window": {
+      "enabled": true
+    },
+    "Only Mentions": {
+      "enabled": false
+    },
+    "Path Check": {
+      "enabled": true
+    },
+    "Max Detour": {
+      "value": 1.8
+    },
+    "Premature Min Streak": {
+      "value": 50.0
+    },
+    "Window Always On Top": {
+      "enabled": true
+    },
+    "Pit Only": {
+      "enabled": true
+    },
+    "Pick Up Mystics": {
+      "enabled": true
+    },
+    "Notify Death/Stall": {
+      "enabled": true
+    },
+    "Streak Stall (s)": {
+      "value": 40.0
+    }
+  },
+  "FollowPearl": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "FollowPearl": {
+        "x": 4,
+        "y": 220
+      }
+    },
+    "Player Range": {
+      "value": 20.0
+    },
+    "Max Throw Range": {
+      "value": 26.0
+    },
+    "Landing Tolerance": {
+      "value": 1.5
+    },
+    "Rotation Speed": {
+      "value": 150.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Reaction Ticks": {
+      "value": 1.0
+    },
+    "Cooldown Ticks": {
+      "value": 20.0
+    },
+    "Only On Ground": {
+      "enabled": true
+    },
+    "Ignore Teams": {
+      "enabled": true
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "TNTTimer": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "TNTTimer": {
+        "x": 4,
+        "y": 120
+      }
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "Range": {
+      "value": 32.0
+    }
+  },
+  "ReachDisplay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "ReachDisplay": {
+        "x": 4,
+        "y": 580
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "Stasis": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "AntiBot": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true,
+    "Name Checks": {
+      "enabled": true
+    },
+    "Invis Checks": {
+      "enabled": false
+    },
+    "Tab Checks": {
+      "enabled": true
+    },
+    "Stationary Checks": {
+      "enabled": true
+    },
+    "NoPush Checks": {
+      "enabled": false
+    },
+    "Ping Checks": {
+      "enabled": false
+    },
+    "Twice UUID Checks": {
+      "enabled": true
+    },
+    "Dead Checks": {
+      "enabled": true
+    },
+    "Ticks Existed Checks": {
+      "enabled": false
+    },
+    "Entity ID Checks": {
+      "enabled": false
+    },
+    "Always Close Checks": {
+      "enabled": false
+    },
+    "Tab Grace (s)": {
+      "value": 2.0
+    },
+    "Stationary Time (s)": {
+      "value": 15.0
+    }
+  },
+  "SwingAnimation": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Style": {
+      "mode": "Smooth"
+    },
+    "Speed": {
+      "value": 3.0
+    }
+  },
+  "RotationView": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "Rotation View": {
+        "x": 4,
+        "y": 140
+      }
+    },
+    "Size": {
+      "value": 25.0
+    },
+    "Only When Rotating": {
+      "enabled": false
+    },
+    "Crosshair": {
+      "enabled": true
+    }
+  },
+  "HitSound": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Hit Sound": {
+      "mode": "Hit Confirm"
+    },
+    "Kill Sound": {
+      "mode": "Level Up"
+    },
+    "Volume": {
+      "value": 0.5
+    },
+    "Pitch": {
+      "value": 1.0
+    },
+    "Only Players": {
+      "enabled": false
+    }
+  },
+  "MemoryUsage": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "MemoryUsage": {
+        "x": 4,
+        "y": 600
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoFish": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (ms)": {
+      "value": 300.0
+    },
+    "Switch To Rod": {
+      "enabled": true
+    }
+  },
+  "TellyScaffold": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Rotations": {
+      "mode": "Heuristics"
+    },
+    "Turn Ticks": {
+      "value": 5.0
+    },
+    "Max Turn Step": {
+      "value": 70.0
+    },
+    "Bridge Speed": {
+      "value": 90.0
+    },
+    "Side Angle": {
+      "value": 45.0
+    },
+    "Turn Side": {
+      "mode": "Auto"
+    },
+    "Climb": {
+      "enabled": true
+    },
+    "Rotation Speed": {
+      "min": 180.0,
+      "max": 360.0
+    },
+    "Start Tick": {
+      "value": 1.0
+    },
+    "Auto Jump": {
+      "enabled": true
+    },
+    "Sprint": {
+      "enabled": false
+    }
+  },
+  "Cape": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "TargetHUD": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "hud": {
+      "TargetHUD": {
+        "x": 100,
+        "y": 100
+      }
+    },
+    "Mode": {
+      "mode": "Face"
+    },
+    "Fade Time (s)": {
+      "value": 3.0
+    },
+    "Opacity": {
+      "value": 80.0
+    },
+    "Edit Position": {
+      "enabled": false
+    },
+    "Stick": {
+      "enabled": false
+    }
+  },
+  "AutoSewerChest": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render Path": {
+      "enabled": true
+    },
+    "Render Chests": {
+      "enabled": true
+    },
+    "Render Search": {
+      "enabled": true
+    },
+    "Sprint Jump": {
+      "enabled": true
+    }
+  },
+  "LightLevel": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    },
+    "Radius": {
+      "value": 6.0
+    }
+  },
+  "BlockESP": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Blocks": {
+      "value": "bed,diamond_ore,emerald_ore,tnt,ender_chest"
+    },
+    "Range": {
+      "value": 24.0
+    },
+    "Render": {
+      "enabled": true
+    }
+  },
+  "BlockOverlay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "Refill": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (ms)": {
+      "value": 80.0
+    }
+  },
+  "ChestESP": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Chests": {
+      "enabled": true
+    },
+    "Ender Chests": {
+      "enabled": true
+    }
+  },
+  "ProjectileESP": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "Nametags": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Scale": {
+      "value": 1.0
+    },
+    "Show Health": {
+      "enabled": true
+    },
+    "Show Distance": {
+      "enabled": true
+    },
+    "Show Armor": {
+      "enabled": true
+    },
+    "Show Enchants": {
+      "enabled": true
+    },
+    "Show Invisibles": {
+      "enabled": true
+    }
+  },
+  "AutoGG": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Message": {
+      "value": "gg"
+    },
+    "End Triggers": {
+      "value": "1st Killer,Winning Team,Winner:,won the game"
+    },
+    "Delay (s)": {
+      "value": 1.5
+    }
+  },
+  "AutoHunt": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Use KillAura": {
+      "enabled": true
+    }
+  },
+  "Esp": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true,
+    "Mode": {
+      "mode": "Glow"
+    },
+    "Opacity": {
+      "value": 100.0
+    },
+    "Health Bar": {
+      "enabled": true
+    }
+  },
+  "HitCounter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "HitCounter": {
+        "x": 4,
+        "y": 60
+      }
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "Reset After (s)": {
+      "value": 10.0
+    }
+  },
+  "AfkDetector": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "AfkDetector": {
+        "x": 4,
+        "y": 560
+      }
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "After (s)": {
+      "value": 60.0
+    }
+  },
+  "NearbyCount": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "NearbyCount": {
+        "x": 4,
+        "y": 540
+      }
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "Radius": {
+      "value": 24.0
+    }
+  },
+  "NoBob": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "Nuker": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Block": {
+      "mode": "Wheat"
+    },
+    "Block ID": {
+      "value": 59.0
+    },
+    "Only Grown": {
+      "enabled": true
+    },
+    "Hold Click": {
+      "enabled": true
+    },
+    "Rotate": {
+      "enabled": true
+    },
+    "Range": {
+      "value": 4.5
+    },
+    "Rotation Speed": {
+      "value": 90.0
+    }
+  },
+  "PrivateMessageAlert": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "PrivateMessage": {
+        "x": 4,
+        "y": 380
+      }
+    },
+    "Sound": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "WaypointMarkers": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    },
+    "Points": {
+      "value": ""
+    }
+  },
+  "AutoPearlClutch": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "AutoPearlClutch": {
+        "x": 4,
+        "y": 140
+      }
+    },
+    "Rotation Speed": {
+      "value": 150.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Min Fall Distance": {
+      "value": 5.0
+    },
+    "Void Y": {
+      "value": 0.0
+    },
+    "Search Radius": {
+      "value": 20.0
+    },
+    "Max Up": {
+      "value": 14.0
+    },
+    "Max Down": {
+      "value": 6.0
+    },
+    "Avoid Edges": {
+      "enabled": true
+    },
+    "Avoid Liquid": {
+      "enabled": true
+    },
+    "Last Resort": {
+      "enabled": true
+    },
+    "Retry On Miss": {
+      "enabled": true
+    },
+    "Reaction Ticks": {
+      "min": 1.0,
+      "max": 2.0
+    },
+    "Cooldown Ticks": {
+      "value": 45.0
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "MiddleClick": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Item": {
+      "mode": "Ender Pearl"
+    }
+  },
+  "BetterChat": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Timestamps": {
+      "enabled": true
+    },
+    "Mention Marker": {
+      "enabled": true
+    }
+  },
+  "Reach": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Reach": {
+      "min": 3.0,
+      "max": 3.1
+    }
+  },
+  "BedAlarm": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "BedAlarm": {
+        "x": 4,
+        "y": 100
+      }
+    },
+    "Highlight": {
+      "enabled": true
+    },
+    "Chat Alert": {
+      "enabled": true
+    },
+    "Sound": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "Enemy Range": {
+      "value": 12.0
+    }
+  },
+  "KnockbackMeter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "KnockbackMeter": {
+        "x": 4,
+        "y": 420
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "SkyOverlay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Theme": {
+      "mode": "Aurora"
+    },
+    "Background": {
+      "mode": "CUSTOM",
+      "value": -16449008
+    },
+    "Primary": {
+      "mode": "CUSTOM",
+      "value": -8709653
+    },
+    "Secondary": {
+      "mode": "CUSTOM",
+      "value": -1035521
+    },
+    "Star Colour": {
       "mode": "CUSTOM",
       "value": -1
     },
-    "Target Color:": {
+    "Hue Shift": {
+      "value": 0.0
+    },
+    "Mode": {
+      "mode": "Replace"
+    },
+    "Brightness": {
+      "value": 1.0
+    },
+    "Rotation Speed": {
+      "value": 1.0
+    },
+    "Stars": {
+      "enabled": true
+    },
+    "Star Count": {
+      "value": 300.0
+    },
+    "Star Size": {
+      "value": 1.0
+    },
+    "Twinkle": {
+      "value": 0.6
+    },
+    "Seed": {
+      "value": 7.0
+    },
+    "Scale": {
+      "value": 1.0
+    },
+    "Density": {
+      "value": 1.0
+    },
+    "Contrast": {
+      "value": 1.0
+    },
+    "Quality": {
+      "mode": "Medium"
+    },
+    "Restore Clouds": {
+      "mode": "Previous"
+    },
+    "Force Night": {
+      "enabled": false
+    }
+  },
+  "Breadcrumbs": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "HealthWarning": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "HealthWarning": {
+        "x": 4,
+        "y": 80
+      }
+    },
+    "Limit": {
+      "value": 6.0
+    },
+    "Flash": {
+      "enabled": true
+    },
+    "Sound": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "PanicKey": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "PingWarning": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "PingWarning": {
+        "x": 4,
+        "y": 240
+      }
+    },
+    "Limit (ms)": {
+      "value": 150.0
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "PlayerTrail": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    },
+    "Length (ticks)": {
+      "value": 20.0
+    }
+  },
+  "DoubleHit": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Max Hold (ms)": {
+      "value": 400.0
+    },
+    "Delay (ms)": {
+      "value": 900.0
+    }
+  },
+  "FightBot": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Chase Range": {
+      "value": 7.0
+    }
+  },
+  "Blink": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Max Blink ticks": {
+      "value": 20.0
+    }
+  },
+  "FastBreak": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Speed (%)": {
+      "value": 15.0
+    },
+    "Delay (ticks)": {
+      "value": 0.0
+    }
+  },
+  "Zoom": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Zoom Key": {
+      "value": "C"
+    },
+    "Zoom FOV": {
+      "value": 30.0
+    }
+  },
+  "KillAura": {
+    "bind": 33,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": false,
+    "speed": {
+      "min": 58.0,
+      "max": 169.0
+    },
+    "Return Speed": {
+      "min": 5.0,
+      "max": 15.0
+    },
+    "CPS": {
+      "min": 13.0,
+      "max": 17.0
+    },
+    "Rotation Mode": {
+      "mode": "Lazy"
+    },
+    "Miss Chance": {
+      "value": 5.0
+    },
+    "Pitch Band": {
+      "enabled": false
+    },
+    "Pitch Range": {
+      "min": 15.0,
+      "max": 25.0
+    },
+    "Silent Rotations": {
+      "enabled": true
+    },
+    "Disable On Flag": {
+      "enabled": false
+    },
+    "Weapon Only": {
+      "enabled": false
+    },
+    "Circle": {
+      "mode": "CLASSIC"
+    },
+    "Auto Block": {
+      "mode": "None"
+    },
+    "Block Tracker": {
+      "enabled": true
+    },
+    "Sort Mode": {
+      "mode": "SmartSwitch"
+    },
+    "Target Range": {
+      "value": 10.0
+    },
+    "Target FOV": {
+      "value": 360.0
+    },
+    "Target Teammates": {
+      "enabled": true
+    },
+    "Target Invis": {
+      "enabled": true
+    },
+    "Target Bots": {
+      "enabled": false
+    },
+    "Target UnArmoured": {
+      "enabled": true
+    }
+  },
+  "BowCharge": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "BowCharge": {
+        "x": 4,
+        "y": 460
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AimAssist": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Turn Speed": {
+      "min": 8.0,
+      "max": 12.0
+    },
+    "Mode": {
+      "mode": "Override"
+    },
+    "Rotation Mode": {
+      "mode": "Lazy"
+    },
+    "Target": {
+      "mode": "Body"
+    },
+    "Target Range": {
+      "value": 10.0
+    },
+    "Pause While Mining": {
+      "enabled": false
+    },
+    "Miss Chance": {
+      "value": 5.0
+    },
+    "Sort Mode": {
+      "mode": "SmartSwitch"
+    },
+    "Target FOV": {
+      "value": 180.0
+    },
+    "Target Teammates": {
+      "enabled": true
+    },
+    "Target Invis": {
+      "enabled": true
+    },
+    "Target Bots": {
+      "enabled": false
+    },
+    "Target UnArmoured": {
+      "enabled": true
+    }
+  },
+  "Clutch": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Rotation Speed": {
+      "value": 200.0
+    }
+  },
+  "FullBright": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Mode: ": {
+      "mode": "Gamma"
+    }
+  },
+  "ChatBypass": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Mode": {
+      "mode": "Filtered"
+    }
+  },
+  "AutoWeapon": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "ChatMacros": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Macros": {
+      "value": "F6\u003d/play bedwars_eight_one;F7\u003dgg"
+    }
+  },
+  "Extension": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "Extension": {
+        "x": 4,
+        "y": 180
+      }
+    },
+    "Blocks": {
+      "value": 3.0
+    },
+    "FOV": {
+      "value": 30.0
+    },
+    "Rotation Speed": {
+      "min": 70.0,
+      "max": 100.0
+    },
+    "Smooth Rotation": {
+      "enabled": true
+    },
+    "Place Delay": {
+      "min": 50.0,
+      "max": 90.0
+    },
+    "Timeout": {
+      "value": 1200.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoRespawn": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Min Delay (s)": {
+      "value": 1.0
+    },
+    "Max Delay (s)": {
+      "value": 2.0
+    }
+  },
+  "AntiCrash": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Max Payload (KB)": {
+      "value": 64.0
+    },
+    "Max Particles": {
+      "value": 1000.0
+    }
+  },
+  "ComboCounter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "ComboCounter": {
+        "x": 4,
+        "y": 200
+      }
+    },
+    "Timeout (s)": {
+      "value": 2.5
+    },
+    "Reset On Hit": {
+      "enabled": true
+    },
+    "Reset On Target Change": {
+      "enabled": true
+    },
+    "Sound": {
+      "enabled": false
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoSoup": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Health": {
+      "value": 7.0
+    }
+  },
+  "NoHurtCam": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "Fastplace": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": false,
+    "Tick Delay": {
+      "min": 1.0,
+      "max": 1.0
+    }
+  },
+  "NoHitDelay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "AutoPot": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Health %": {
+      "value": 40.0
+    },
+    "Delay (ms)": {
+      "value": 500.0
+    }
+  },
+  "SkinChanger": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Username": {
+      "value": ""
+    }
+  },
+  "CustomFog": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Fog distance": {
+      "value": 80.0
+    }
+  },
+  "KillTracker": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "KillTracker": {
+        "x": 4,
+        "y": 100
+      }
+    },
+    "Rows": {
+      "value": 5.0
+    },
+    "KPM Window (s)": {
+      "value": 120.0
+    },
+    "Hide After (s)": {
+      "value": 180.0
+    }
+  },
+  "BridgeAssist": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": false,
+    "Safety": {
+      "value": 1.0
+    },
+    "Smart Mode": {
+      "enabled": false
+    },
+    "Auto Correct Keys": {
+      "enabled": true
+    },
+    "Only On Shift": {
+      "enabled": false
+    }
+  },
+  "ItemCounter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "ItemCounter": {
+        "x": 4,
+        "y": 220
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "Parkour": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Ticks Early": {
+      "value": 0.0
+    }
+  },
+  "TpsMeter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "TpsMeter": {
+        "x": 4,
+        "y": 160
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "SprintReset": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Mode": {
+      "mode": "NORMAL"
+    },
+    "Keep Spacing": {
+      "enabled": false
+    },
+    "Spacing Distance": {
+      "value": 2.6
+    }
+  },
+  "JumpCircles": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "AutoTool": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true,
+    "Shift Only": {
+      "enabled": false
+    }
+  },
+  "AutoCob": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "AutoCob": {
+        "x": 4,
+        "y": 180
+      }
+    },
+    "Place Range": {
+      "value": 4.5
+    },
+    "Target Range": {
+      "value": 4.5
+    },
+    "Predict Fall": {
+      "enabled": true
+    },
+    "Predict Ticks": {
+      "value": 4.0
+    },
+    "Rotation Speed": {
+      "value": 140.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Place Delay": {
+      "value": 250.0
+    },
+    "Max Per Target": {
+      "value": 2.0
+    },
+    "Ignore Teams": {
+      "enabled": true
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "NameHider": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Name": {
+      "value": "ArsenicClient"
+    },
+    "Hide Other Players": {
+      "enabled": false
+    }
+  },
+  "Sprint": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true
+  },
+  "PostProcessing": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "ArmorStatus": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "ArmorStatus": {
+        "x": 4,
+        "y": 140
+      }
+    },
+    "Show Nearest": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoProjectile": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Range": {
+      "value": 6.0
+    },
+    "Rotation Speed": {
+      "value": 60.0
+    },
+    "Rods": {
+      "enabled": true
+    },
+    "Line Of Sight": {
+      "enabled": true
+    }
+  },
+  "Crosshair": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "Crosshair": {
+        "x": -100000,
+        "y": -100000
+      }
+    },
+    "Style": {
+      "mode": "Cross"
+    },
+    "Gap": {
+      "value": 3.0
+    },
+    "Length": {
+      "value": 6.0
+    },
+    "Radius": {
+      "value": 6.0
+    },
+    "Thickness": {
+      "value": 2.0
+    },
+    "Outline": {
+      "enabled": true
+    },
+    "Outline Width": {
+      "value": 1.0
+    },
+    "Dot": {
+      "enabled": false
+    },
+    "Dot Size": {
+      "value": 2.0
+    },
+    "Image Name": {
+      "value": "crosshair.png"
+    },
+    "Auto Remove BG": {
+      "enabled": false
+    },
+    "Image Scale": {
+      "value": 0.2
+    },
+    "Red": {
+      "value": 255.0
+    },
+    "Green": {
+      "value": 255.0
+    },
+    "Blue": {
+      "value": 255.0
+    },
+    "Alpha": {
+      "value": 220.0
+    },
+    "Dynamic Spread": {
+      "enabled": true
+    },
+    "Spread Multiplier": {
+      "value": 2.0
+    }
+  },
+  "AutoReconnect": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (s)": {
+      "value": 5.0
+    },
+    "Max Attempts": {
+      "value": 5.0
+    }
+  },
+  "Hitflick": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Direction": {
+      "mode": "Right"
+    },
+    "Blink": {
+      "enabled": true
+    },
+    "Stay On Hitbox": {
+      "enabled": true
+    },
+    "Cooldown": {
+      "value": 250.0
+    },
+    "Angle": {
+      "value": 90.0
+    },
+    "Max angle": {
+      "value": 180.0
+    },
+    "Void2 Angle": {
+      "value": 90.0
+    }
+  },
+  "Freecam": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Speed": {
+      "value": 1.0
+    }
+  },
+  "SnapTap": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "KillEffect": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "BedDefender": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Layers": {
+      "value": 1.0
+    }
+  },
+  "FastCake": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Auto Aim": {
+      "enabled": false
+    },
+    "Range": {
+      "value": 4.0
+    },
+    "Rotation Speed": {
+      "value": 180.0
+    }
+  },
+  "RageQuit": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Health": {
+      "value": 6.0
+    }
+  },
+  "Recorder": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Output": {
+      "mode": "File"
+    },
+    "FPS": {
+      "value": 60.0
+    },
+    "CRF": {
+      "value": 20.0
+    },
+    "Perspective": {
+      "mode": "Camera"
+    },
+    "Hide Visuals": {
+      "enabled": true
+    },
+    "Sounds": {
+      "enabled": true
+    }
+  },
+  "AutoBlockIn": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Speed": {
+      "value": 15.0
+    },
+    "Mode": {
+      "mode": "SILENT"
+    }
+  },
+  "Wings": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Type": {
+      "mode": "Dragon"
+    },
+    "Size": {
+      "value": 0.85
+    },
+    "Spread": {
+      "value": 21.0
+    },
+    "Flap Amount": {
+      "value": 12.0
+    },
+    "Flap Speed": {
+      "value": 1.15
+    },
+    "Others": {
+      "enabled": false
+    },
+    "Style": {
+      "mode": "Theme"
+    },
+    "Colour": {
       "mode": "CUSTOM",
-      "value": -1
+      "value": -6381922
+    },
+    "Opacity": {
+      "value": 0.65
+    },
+    "Pixel Texture": {
+      "enabled": true
+    },
+    "Glow": {
+      "enabled": true
+    },
+    "Glow Strength": {
+      "value": 1.15
+    },
+    "Sparkles": {
+      "enabled": true
+    }
+  },
+  "ItemGlow": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Range": {
+      "value": 24.0
+    },
+    "Outline": {
+      "enabled": true
+    },
+    "Soft Fill": {
+      "enabled": false
+    }
+  },
+  "HitMarker": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    },
+    "Duration": {
+      "value": 250.0
+    }
+  },
+  "NoJumpDelay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true
+  },
+  "LagRange": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay": {
+      "min": 90.0,
+      "max": 300.0
+    },
+    "Speed Up": {
+      "enabled": false
+    },
+    "Slow Down": {
+      "enabled": false
+    },
+    "Dodge": {
+      "enabled": false
+    },
+    "Safety Margin (ms)": {
+      "value": 0.0
+    }
+  },
+  "AntiAFK": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (s)": {
+      "value": 5.0
+    },
+    "Action": {
+      "mode": "Jump"
+    }
+  },
+  "AntiBlind": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Blindness": {
+      "enabled": true
+    },
+    "Nausea": {
+      "enabled": true
+    }
+  },
+  "EnemyWarning": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "EnemyWarning": {
+        "x": 4,
+        "y": 100
+      }
+    },
+    "Distance": {
+      "value": 20.0
+    },
+    "Ignore Friends": {
+      "enabled": true
+    },
+    "Sound": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "TimerBalance": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "Timer Balance": {
+        "x": 4,
+        "y": 240
+      }
+    },
+    "Update Rate (ms)": {
+      "value": 250.0
+    },
+    "Show Predicted Flags": {
+      "enabled": false
+    }
+  },
+  "CustomFov": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "FOV": {
+      "value": 70.0
+    },
+    "Separate Sprint FOV": {
+      "enabled": true
+    },
+    "Sprint FOV": {
+      "value": 70.0
+    }
+  },
+  "Tracers": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "Ambience": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Time (ticks)": {
+      "value": 6000.0
+    },
+    "Clear Weather": {
+      "enabled": true
+    }
+  },
+  "RingHighlight": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Radius": {
+      "value": 5.0
+    },
+    "Center X": {
+      "value": 0.0
+    },
+    "Center Z": {
+      "value": 0.0
+    },
+    "Render": {
+      "enabled": true
     }
   },
   "Backtrack": {
     "bind": 0,
+    "bindMode": "TOGGLE",
     "enabled": false,
-    "Latency": {
-      "min": 70.0,
-      "max": 100.0
+    "hidden": false,
+    "Delay (ms)": {
+      "value": 100.0
     },
-    "Mode": {
-      "mode": "NORMAL"
+    "Cooldown (ticks)": {
+      "value": 10.0
+    },
+    "Target Dist": {
+      "min": 2.0,
+      "max": 6.0
+    },
+    "Max Hurt Time": {
+      "value": 10.0
+    },
+    "Require Mouse Pressed": {
+      "enabled": false
+    },
+    "Require Weapon": {
+      "enabled": false
+    },
+    "Disable On Hit": {
+      "enabled": true
     },
     "ESP": {
       "mode": "BOX"
+    },
+    "Rotate Box": {
+      "enabled": true
+    },
+    "Line Width": {
+      "value": 2.0
     },
     "Color": {
       "mode": "CUSTOM",
       "value": -1
     }
   },
+  "Breaker": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Range": {
+      "value": 4.5
+    },
+    "Rotation Speed": {
+      "value": 120.0
+    }
+  },
+  "AutoWalk": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Sprint": {
+      "enabled": true
+    }
+  },
   "DiscordRPC": {
     "bind": 0,
+    "bindMode": "TOGGLE",
     "enabled": false,
-    "Show Server": {
-      "enabled": false
+    "hidden": true
+  },
+  "JumpReset": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Chance": {
+      "value": 0.83
     },
-    "Show Name": {
+    "Sound": {
+      "enabled": true
+    }
+  },
+  "LagbackAlert": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "LagbackAlert": {
+        "x": 4,
+        "y": 180
+      }
+    },
+    "Threshold (blocks)": {
+      "value": 1.5
+    },
+    "Chat Alert": {
       "enabled": true
     },
-    "Show Health": {
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "BlockHit": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Hurtime": {
+      "value": 7.0
+    }
+  },
+  "InvMove": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Mode": {
+      "mode": "Legit"
+    }
+  },
+  "AutoScreenshot": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "On Kill": {
+      "enabled": true
+    },
+    "On Death": {
+      "enabled": true
+    }
+  },
+  "Radar": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "hud": {
+      "Radar": {
+        "x": 4,
+        "y": 4
+      }
+    }
+  },
+  "ChatLogger": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false
+  },
+  "ChestStealer": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (ms)": {
+      "value": 110.0
+    }
+  },
+  "ItemAlerts": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Items": {
+      "value": "diamond,emerald,golden_apple"
+    },
+    "Range": {
+      "value": 24.0
+    },
+    "Chat Alert": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "BowAimbot": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Predict": {
+      "enabled": true
+    }
+  },
+  "Trajectories": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true
+  },
+  "Scaffold": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "Scaffold": {
+        "x": 147,
+        "y": 150
+      }
+    },
+    "Rotation Speed": {
+      "min": 27.0,
+      "max": 180.0
+    },
+    "Eagle": {
+      "enabled": true
+    },
+    "Safety": {
+      "value": 2.0
+    }
+  },
+  "AntiFireball": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "AutoPunch": {
+      "enabled": true
+    }
+  },
+  "GameDetector": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "GameDetector": {
+        "x": 4,
+        "y": 4
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoPlay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Mode": {
+      "value": "bedwars_eight_one"
+    },
+    "End Triggers": {
+      "value": "1st Killer,Winning Team,Winner:,won the game"
+    },
+    "Delay (s)": {
+      "value": 8.0
+    }
+  },
+  "KeyCob": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "KeyCob": {
+        "x": 4,
+        "y": 200
+      }
+    },
+    "Target": {
+      "mode": "Auto"
+    },
+    "Place Range": {
+      "value": 4.5
+    },
+    "Target Range": {
+      "value": 4.5
+    },
+    "Predict Fall": {
+      "enabled": true
+    },
+    "Rotation Speed": {
+      "value": 140.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Place Delay": {
+      "value": 200.0
+    },
+    "Auto Disable": {
+      "enabled": true
+    },
+    "Ignore Teams": {
+      "enabled": true
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "BedwarsStatus": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "BedwarsStatus": {
+        "x": 4,
+        "y": 40
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "ItemESP": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Mode": {
+      "mode": "Glow"
+    },
+    "Render": {
+      "enabled": true
+    },
+    "Range": {
+      "value": 48.0
+    }
+  },
+  "HitSelect": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Mode": {
+      "mode": "WaitForFirstHit"
+    }
+  },
+  "BackgroundFps": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Background Limit": {
+      "value": 10.0
+    }
+  },
+  "Velocity": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Mode": {
+      "mode": "Legit"
+    },
+    "Reduce Ticks": {
+      "value": 2.0
+    },
+    "Jump Reset": {
+      "enabled": true
+    }
+  },
+  "FreeLook": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "FreeLook": {
+        "x": 4,
+        "y": 160
+      }
+    },
+    "Hold": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "CobClutch": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "CobClutch": {
+        "x": 4,
+        "y": 160
+      }
+    },
+    "Place Range": {
+      "value": 4.5
+    },
+    "Rotation Speed": {
+      "value": 150.0
+    },
+    "Movement Fix": {
+      "mode": "SILENT"
+    },
+    "Min Knock": {
+      "value": 0.35
+    },
+    "Lead Ticks": {
+      "value": 1.0
+    },
+    "Reaction Ticks": {
+      "min": 0.0,
+      "max": 1.0
+    },
+    "Void Only": {
+      "enabled": true
+    },
+    "Place Delay": {
+      "value": 100.0
+    },
+    "Max Per Hit": {
+      "value": 2.0
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "AutoPlace": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "AutoPlace": {
+        "x": 4,
+        "y": 160
+      }
+    },
+    "Place Delay": {
+      "min": 50.0,
+      "max": 80.0
+    },
+    "Hold Right": {
       "enabled": false
     },
-    "Show Module Count": {
+    "Top Face": {
+      "enabled": false
+    },
+    "Render": {
+      "enabled": true
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "BedPlates": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Range": {
+      "value": 50.0
+    },
+    "Max Layers": {
+      "value": 3.0
+    },
+    "Scale": {
+      "value": 1.0
+    }
+  },
+  "BedwarsAdvisor": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "BedwarsAdvisor": {
+        "x": 4,
+        "y": 60
+      }
+    },
+    "HUD": {
+      "enabled": true
+    },
+    "Render": {
+      "enabled": true
+    },
+    "Armor Advice": {
+      "enabled": true
+    },
+    "Diamond Generator": {
+      "enabled": true
+    },
+    "Emerald Generator": {
+      "enabled": true
+    },
+    "Show Count": {
+      "enabled": true
+    },
+    "Show Distance": {
+      "enabled": true
+    },
+    "Min Diamonds": {
+      "value": 3.0
+    },
+    "Min Emeralds": {
+      "value": 2.0
+    }
+  },
+  "Ambient": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "Density": {
+      "value": 32.0
+    },
+    "Radius": {
+      "value": 9.0
+    },
+    "Speed": {
+      "value": 0.6
+    },
+    "Height": {
+      "value": 3.5
+    },
+    "Two Tone": {
+      "enabled": true
+    },
+    "Additive": {
+      "enabled": true
+    }
+  },
+  "DamageParticles": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "ViewModel": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true,
+    "X": {
+      "value": 0.0
+    },
+    "Y": {
+      "value": 0.0
+    },
+    "Z": {
+      "value": 0.0
+    },
+    "Scale": {
+      "value": 1.0
+    },
+    "Glow": {
+      "mode": "None"
+    },
+    "Glow Radius": {
+      "value": 8.0
+    },
+    "Glow Strength": {
+      "value": 2.5
+    }
+  },
+  "Hats": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Type": {
+      "mode": "Witch"
+    },
+    "Size": {
+      "value": 1.7
+    },
+    "Height": {
+      "value": 0.0
+    },
+    "Tilt": {
+      "value": 0.0
+    },
+    "Animate": {
+      "enabled": true
+    },
+    "Others": {
+      "enabled": false
+    },
+    "Style": {
+      "mode": "Default"
+    },
+    "Colour": {
+      "mode": "CUSTOM",
+      "value": -670398
+    },
+    "Glow": {
+      "enabled": true
+    },
+    "Glow Strength": {
+      "value": 1.0
+    },
+    "Sparkles": {
+      "enabled": true
+    }
+  },
+  "InvManager": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (ms)": {
+      "value": 110.0
+    },
+    "Drop Items": {
+      "enabled": true
+    },
+    "Auto Close": {
+      "enabled": true
+    }
+  },
+  "KnockbackDelay": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Delay (ms)": {
+      "min": 130.0,
+      "max": 160.0
+    },
+    "Mode": {
+      "mode": "AntiCombo"
+    },
+    "Cooldown (ms)": {
+      "value": 3000.0
+    }
+  },
+  "FinalKillCounter": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "hud": {
+      "FinalKills": {
+        "x": 4,
+        "y": 80
+      }
+    },
+    "HUD": {
+      "enabled": true
+    }
+  },
+  "DeathMarker": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": false,
+    "Render": {
+      "enabled": true
+    }
+  },
+  "Pointers": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": false,
+    "hidden": true
+  },
+  "HUD": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true,
+    "hud": {
+      "Module List": {
+        "x": 0,
+        "y": 0
+      },
+      "Watermark": {
+        "x": 4,
+        "y": 4
+      },
+      "Coordinates": {
+        "x": 4,
+        "y": 60
+      },
+      "Keybinds": {
+        "x": 4,
+        "y": 80
+      },
+      "Ping": {
+        "x": 4,
+        "y": 40
+      },
+      "Potions": {
+        "x": 5,
+        "y": 149
+      },
+      "Keystrokes": {
+        "x": 4,
+        "y": 140
+      },
+      "Scoreboard": {
+        "x": 0,
+        "y": 120
+      }
+    },
+    "Color Mode: ": {
+      "mode": "THEME"
+    },
+    "Watermark: ": {
+      "mode": "TEXT"
+    },
+    "Sort: ": {
+      "mode": "LENGTH"
+    },
+    "Background: ": {
+      "mode": "RECTANGLE"
+    },
+    "Module Info": {
+      "enabled": true
+    },
+    "Show Coords": {
+      "enabled": true
+    },
+    "Show Keybinds": {
+      "enabled": true
+    },
+    "Show Ping": {
+      "enabled": false
+    },
+    "Show Potions": {
+      "enabled": true
+    },
+    "Show Keystrokes": {
+      "enabled": false
+    },
+    "Show Scoreboard": {
+      "enabled": false
+    },
+    "Toggle Notifications": {
+      "enabled": true
+    },
+    "Opacity": {
+      "value": 62.0
+    },
+    "Edit Position": {
       "enabled": false
     }
   },
-  "PostProcessing": {
+  "Targets": {
+    "bind": 0,
+    "bindMode": "TOGGLE",
+    "enabled": true,
+    "hidden": true,
+    "Sort Mode": {
+      "mode": "SmartSwitch"
+    },
+    "Target Teammates": {
+      "enabled": true
+    },
+    "Target Invis": {
+      "enabled": true
+    },
+    "Target Bots": {
+      "enabled": false
+    },
+    "Target UnArmoured": {
+      "enabled": true
+    },
+    "General FOV": {
+      "value": 180.0
+    },
+    "Aura FOV": {
+      "value": 360.0
+    },
+    "Distance": {
+      "value": 10.0
+    }
+  },
+  "AutoBow": {
     "bind": 0,
     "enabled": false,
-    "Blur Settings": {
-      "Blur": {
-        "enabled": true
-      },
-      "Blur Iterations": {
-        "value": 2.0
-      },
-      "Blur Offset": {
-        "value": 1.0
-      }
+    "hidden": false,
+    "Range": {
+      "value": 35.0
+    }
+  },
+  "AutoPearl": {
+    "bind": 0,
+    "enabled": false,
+    "hidden": false,
+    "Min Range": {
+      "value": 8.0
     },
-    "Bloom Settings": {
-      "Bloom": {
-        "enabled": true
-      },
-      "Bloom Iterations": {
-        "value": 2.0
-      },
-      "Bloom Offset": {
-        "value": 1.0
-      }
+    "Max Range": {
+      "value": 22.0
+    },
+    "Cooldown (s)": {
+      "value": 6.0
     }
   },
   "CPSAssist": {
@@ -106,113 +2766,6 @@
       "enabled": false
     }
   },
-  "Scaffold": {
-    "bind": 45,
-    "enabled": false,
-    "Sprint": {
-      "enabled": false
-    },
-    "KeepY": {
-      "enabled": false
-    },
-    "Rotation Speed": {
-      "min": 27.0,
-      "max": 39.0
-    },
-    "Eagle": {
-      "enabled": true
-    },
-    "Safety": {
-      "value": 2.0
-    }
-  },
-  "AimAssist": {
-    "bind": 0,
-    "enabled": false,
-    "Turn Speed": {
-      "min": 8.0,
-      "max": 12.0
-    },
-    "Sort Mode": {
-      "mode": "SmartSwitch"
-    },
-    "Target Teammates": {
-      "enabled": false
-    },
-    "Target Invis": {
-      "enabled": true
-    },
-    "Target Bots": {
-      "enabled": false
-    },
-    "Target UnArmoured": {
-      "enabled": true
-    },
-    "Target Range": {
-      "value": 4.5
-    },
-    "Target FOV": {
-      "value": 180.0
-    }
-  },
-  "Clicker": {
-    "bind": 0,
-    "enabled": true,
-    "Cps": {
-      "min": 20.0,
-      "max": 20.0
-    },
-    "Drop Cps": {
-      "enabled": false
-    },
-    "Click Sound": {
-      "enabled": true
-    }
-  },
-  "NoHurtCam": {
-    "bind": 0,
-    "enabled": true
-  },
-  "RageQuit": {
-    "bind": 0,
-    "enabled": false,
-    "Health": {
-      "value": 6.0
-    }
-  },
-  "Radar": {
-    "bind": 0,
-    "enabled": false,
-    "Size": {
-      "value": 80.0
-    },
-    "Zoom": {
-      "value": 30.0
-    },
-    "Show Self": {
-      "enabled": true
-    },
-    "Show Invisible": {
-      "enabled": true
-    },
-    "Background": {
-      "enabled": true
-    },
-    "Fixed": {
-      "enabled": true
-    }
-  },
-  "Fastplace": {
-    "bind": 0,
-    "enabled": true,
-    "Tick Delay": {
-      "min": 1.0,
-      "max": 1.0
-    },
-    "Blocks Only": {
-      "enabled": true
-    }
-  },
   "SafeWalk": {
     "bind": 0,
     "enabled": false,
@@ -238,152 +2791,9 @@
       "mode": "Shift"
     }
   },
-  "NoHitDelay": {
-    "bind": 0,
-    "enabled": true
-  },
-  "Tracers": {
-    "bind": 0,
-    "enabled": false,
-    "Color:": {
-      "mode": "CUSTOM",
-      "value": -13710223
-    },
-    "BedWars": {
-      "enabled": false
-    }
-  },
-  "Blink": {
-    "bind": 0,
-    "enabled": false,
-    "Max Blink ticks": {
-      "value": 20.0
-    }
-  },
-  "Hitflick": {
-    "bind": 46,
-    "enabled": false,
-    "Direction": {
-      "mode": "Right"
-    },
-    "Custom Angle": {
-      "value": 90.0
-    },
-    "Cooldown (ticks)": {
-      "value": 5.0
-    },
-    "Blink": {
-      "enabled": true
-    }
-  },
-  "AutoWeapon": {
-    "bind": 0,
-    "enabled": false
-  },
-  "Sprint": {
-    "bind": 0,
-    "enabled": true,
-    "Mode: ": {
-      "mode": "Legit"
-    },
-    "All Directions": {
-      "enabled": false
-    },
-    "Ignore Blindness": {
-      "enabled": false
-    }
-  },
-  "KillAura": {
-    "bind": 33,
-    "enabled": false,
-    "speed": {
-      "min": 20.0,
-      "max": 50.0
-    },
-    "CPS": {
-      "min": 10.0,
-      "max": 10.0
-    },
-    "Sort Mode": {
-      "mode": "SmartSwitch"
-    },
-    "Target Teammates": {
-      "enabled": false
-    },
-    "Target Invis": {
-      "enabled": true
-    },
-    "Target Bots": {
-      "enabled": false
-    },
-    "Target UnArmoured": {
-      "enabled": true
-    },
-    "Target Range": {
-      "value": 3.0
-    },
-    "Target FOV": {
-      "value": 360.0
-    }
-  },
-  "Cape": {
-    "bind": 0,
-    "enabled": true
-  },
-  "TargetHUD": {
-    "bind": 0,
-    "enabled": false,
-    "Mode": {
-      "mode": "Face"
-    },
-    "Fade Time (s)": {
-      "value": 3.0
-    },
-    "Edit Position": {
-      "enabled": false
-    },
-    "Stick": {
-      "enabled": false
-    }
-  },
-  "AntiFireball": {
-    "bind": 0,
-    "enabled": false,
-    "Range": {
-      "value": 4.5
-    },
-    "Swing": {
-      "mode": "NORMAL"
-    },
-    "TickCheck": {
-      "enabled": true
-    },
-    "MinTick": {
-      "value": 7.0
-    },
-    "Indicators": {
-      "enabled": true
-    }
-  },
   "CustomMainMenu": {
     "bind": 0,
     "enabled": false
-  },
-  "AutoPot": {
-    "bind": 0,
-    "enabled": false,
-    "Health %": {
-      "value": 40.0
-    },
-    "Delay (ms)": {
-      "value": 500.0
-    },
-    "Heal only": {
-      "enabled": true
-    },
-    "Silent rotation": {
-      "enabled": false
-    }
   },
   "StaffDetector": {
     "bind": 0,
@@ -399,65 +2809,6 @@
     },
     "Warn": {
       "mode": "CHAT"
-    }
-  },
-  "InvManager": {
-    "bind": 0,
-    "enabled": false,
-    "StartDelay": {
-      "min": 0.0,
-      "max": 0.0
-    },
-    "Delay": {
-      "min": 0.0,
-      "max": 0.0
-    },
-    "Close on finish": {
-      "enabled": false
-    },
-    "Drop": {
-      "enabled": false
-    }
-  },
-  "BowAimbot": {
-    "bind": 0,
-    "enabled": false,
-    "FOV": {
-      "value": 90.0
-    },
-    "Distance": {
-      "value": 40.0
-    },
-    "Predict": {
-      "enabled": true
-    }
-  },
-  "AntiBot": {
-    "bind": 0,
-    "enabled": false,
-    "Name Checks": {
-      "enabled": true
-    },
-    "Invis Checks": {
-      "enabled": false
-    },
-    "Tab Checks": {
-      "enabled": true
-    },
-    "NoPush Checks": {
-      "enabled": false
-    },
-    "Ping Checks": {
-      "enabled": false
-    },
-    "Twice UUID Checks": {
-      "enabled": true
-    },
-    "Dead Checks": {
-      "enabled": true
-    },
-    "Always Close Checks": {
-      "enabled": false
     }
   },
   "AutoEat": {
@@ -479,129 +2830,6 @@
       "enabled": true
     }
   },
-  "ChestStealer": {
-    "bind": 0,
-    "enabled": false,
-    "StartDelay": {
-      "min": 0.0,
-      "max": 0.0
-    },
-    "Delay": {
-      "min": 0.0,
-      "max": 0.0
-    },
-    "HideGui": {
-      "enabled": false
-    },
-    "Close on finish": {
-      "enabled": true
-    },
-    "Close Delay": {
-      "min": 0.0,
-      "max": 0.0
-    }
-  },
-  "Breadcrumbs": {
-    "bind": 0,
-    "enabled": false,
-    "Max points": {
-      "value": 500.0
-    },
-    "Line Width": {
-      "value": 2.0
-    },
-    "Fade time (s)": {
-      "value": 5.0
-    },
-    "Fade": {
-      "enabled": true
-    }
-  },
-  "Reach": {
-    "bind": 0,
-    "enabled": false,
-    "Reach": {
-      "min": 3.0,
-      "max": 3.1
-    }
-  },
-  "KnockbackDelay": {
-    "bind": 0,
-    "enabled": false,
-    "Delay (ms)": {
-      "min": 130.0,
-      "max": 160.0
-    },
-    "Chance %": {
-      "value": 49.0
-    },
-    "Mode": {
-      "mode": "AntiCombo"
-    },
-    "Cooldown (ms)": {
-      "value": 5000.0
-    }
-  },
-  "AntiAFK": {
-    "bind": 0,
-    "enabled": false,
-    "Delay (s)": {
-      "value": 5.0
-    },
-    "Action": {
-      "mode": "Jump"
-    },
-    "Rotate": {
-      "enabled": false
-    }
-  },
-  "BlockHit": {
-    "bind": 0,
-    "enabled": false,
-    "Mode": {
-      "mode": "Legit"
-    },
-    "RightClick Only": {
-      "enabled": false
-    },
-    "Hurtime": {
-      "value": 7.0
-    }
-  },
-  "Nametags": {
-    "bind": 0,
-    "enabled": false,
-    "Color:": {
-      "mode": "CUSTOM",
-      "value": -13710223
-    },
-    "Show Health": {
-      "enabled": true
-    },
-    "Show Distance": {
-      "enabled": false
-    }
-  },
-  "FullBright": {
-    "bind": 0,
-    "enabled": true,
-    "Mode: ": {
-      "mode": "Gamma"
-    }
-  },
-  "BedPlates": {
-    "bind": 0,
-    "enabled": true,
-    "Range": {
-      "value": 101.0
-    },
-    "Layers": {
-      "value": 2.0
-    },
-    "Show Distance": {
-      "enabled": true
-    }
-  },
   "Auto Tool": {
     "bind": 0,
     "enabled": true,
@@ -618,143 +2846,11 @@
       "enabled": true
     }
   },
-  "HUD": {
-    "positions": {
-      "watermarkX": 4,
-      "watermarkY": 4,
-      "arrayListX": 0,
-      "arrayListY": 0,
-      "targetHUDX": 100,
-      "targetHUDY": 100,
-      "coordsX": 4,
-      "coordsY": 60,
-      "keybindsX": 4,
-      "keybindsY": 80,
-      "radarX": 4,
-      "radarY": 4
-    },
-    "bind": 0,
-    "enabled": true,
-    "Color Mode: ": {
-      "mode": "THEME"
-    },
-    "Watermark: ": {
-      "mode": "TEXT"
-    },
-    "Sort: ": {
-      "mode": "LENGTH"
-    },
-    "Background: ": {
-      "mode": "RECTANGLE"
-    },
-    "Show Coords": {
-      "enabled": true
-    },
-    "Show Keybinds": {
-      "enabled": true
-    },
-    "Edit Position": {
-      "enabled": false
-    }
-  },
-  "InvMove": {
-    "bind": 0,
-    "enabled": false
-  },
-  "NoJumpDelay": {
-    "bind": 0,
-    "enabled": true
-  },
-  "AutoSoup": {
-    "bind": 0,
-    "enabled": false,
-    "Delay (ms)": {
-      "min": 50.0,
-      "max": 100.0
-    },
-    "Cooldown (ms)": {
-      "min": 1000.0,
-      "max": 1200.0
-    },
-    "Health": {
-      "value": 7.0
-    },
-    "Consume in inv": {
-      "enabled": false
-    },
-    "Auto refill": {
-      "enabled": false
-    },
-    "Inv Delay (ms)": {
-      "min": 50.0,
-      "max": 100.0
-    },
-    "Refill Delay (ms)": {
-      "min": 50.0,
-      "max": 100.0
-    }
-  },
-  "LagRange": {
-    "bind": 0,
-    "enabled": false,
-    "Enable Range": {
-      "value": 20.0
-    },
-    "Disable Range": {
-      "value": 5.0
-    },
-    "Delay": {
-      "min": 100.0,
-      "max": 200.0
-    },
-    "Buildup Duration": {
-      "value": 600.0
-    },
-    "Cooldown": {
-      "value": 500.0
-    }
-  },
-  "Refill": {
-    "bind": 0,
-    "enabled": false,
-    "Auto Refill": {
-      "enabled": true
-    },
-    "Inv Open": {
-      "enabled": false
-    },
-    "Threshold": {
-      "value": 0.0
-    },
-    "Delay (ms)": {
-      "value": 80.0
-    }
-  },
   "WTap": {
     "bind": 0,
     "enabled": true,
     "Mode": {
       "mode": "NORMAL"
-    }
-  },
-  "Esp": {
-    "bind": 0,
-    "enabled": true,
-    "Color:": {
-      "mode": "THEME",
-      "value": -13710223
-    },
-    "BedWars": {
-      "enabled": true
-    },
-    "Shader ESP": {
-      "enabled": false
-    },
-    "Box ESP": {
-      "enabled": true
-    },
-    "Health ESP": {
-      "enabled": true
     }
   }
 }
