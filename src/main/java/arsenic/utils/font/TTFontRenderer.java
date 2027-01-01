@@ -2,115 +2,90 @@ package arsenic.utils.font;
 
 import arsenic.module.impl.player.NameHider;
 
-import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.font.FontRenderContext;
-import java.awt.font.GlyphVector;
-import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import java.util.ArrayList;
+import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Random;
 
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL14;
 
+import arsenic.utils.font.GlyphAtlas.Glyph;
 import arsenic.utils.interfaces.IFontRenderer;
+import arsenic.utils.render.RenderUtils;
 
 /**
  * A TrueType font rasterised at the size it is actually shown.
  * <p>
- * Strings are measured exactly as before (the advance, height and baseline of the font rasterised
- * at its base size and drawn at half scale), so every layout and the centring tuned against them is
- * unchanged. Drawing reads the current projection and modelview matrices to work out how many
- * screen pixels the text covers, rasterises the glyphs at that pixel size into an atlas, and snaps
- * each glyph to the pixel grid - so text is sharp at every GUI scale and zoom instead of a 17px
- * bitmap stretched or squashed into place.
+ * Drawing reads the current projection and modelview matrices to work out how many screen pixels the text
+ * covers and rasterises the glyphs at that size, so text is sharp at every GUI scale and zoom. On screen every
+ * glyph is drawn texel for pixel: baselines sit on whole pixel rows, and across, glyphs are rasterised at
+ * quarter-pixel positions so that letters keep the spacing the font was designed with. Text in the world, which
+ * can't line up with the pixel grid, shares a few sizes with smaller copies to shrink into the distance.
+ * <p>
+ * Reading a string's formatting codes and placing its letters is remembered per string ({@link TextLayout}),
+ * and a whole string, shadow included, goes to the graphics card in one call.
  */
 public class TTFontRenderer implements IFontRenderer {
 
-    private static final char COLOR_INVOKER = '\247';
-    private static final Random RANDOM = new Random();
-    /** The cell margin the original renderer laid glyphs out with, in base-size pixels. */
-    private static final int MARGIN = 6;
     private static final long ATLAS_IDLE_MS = 5000;
     /** A world atlas drawn with this recently is still in use: dropping it would only rasterise it again. */
     private static final long ATLAS_ACTIVE_MS = 1000;
-    private static final int MAX_ATLASES = 12;
+    private static final int MAX_ATLASES = 16;
     /** Ratio between two neighbouring raster sizes for text that can't be pixel-snapped. */
     private static final double SIZE_STEP_RATIO = 1.2;
     /** Keep small world-space glyphs detailed enough to survive perspective minification. */
     private static final int MIN_WORLD_RASTER = 32;
     /** World-space text bigger than this on screen is scaled up from it: huge glyphs are slow to rasterise. */
     private static final int MAX_WORLD_RASTER = 128;
+    private static final int MIN_RASTER = 4, MAX_RASTER = 256;
+    /** Screen text is rasterised in half-pixel size steps, so an opening animation shares a handful of atlases. */
+    private static final int SIZES_PER_PIXEL = 2;
+    private static final int MAX_LAYOUTS = 1024;
+    /** Obfuscated text picks new characters this often: every frame is an unreadable flicker at high FPS. */
+    private static final long SCRAMBLE_MS = 50;
+    private static final int[] COLOUR_CODES = colourCodes();
 
-    private final Font font;
+    private final FontFace face;
     private final boolean antiAlias;
-    private final boolean fracMetrics;
-    private final int[] colorCodes = new int[32];
-    /** Size of the font in GUI units (it was rasterised at twice this and drawn at half scale). */
-    private final float emSize;
 
-    // metrics at the base size, in GUI units
-    private final Map<Integer, Float> advances = new HashMap<>();
-    private FontMetrics baseMetrics;
-    private float height;
-    private float baseline;
-    private float capHeight;
-    private float cellHeight;
+    private final Map<String, TextLayout> layouts = new LinkedHashMap<String, TextLayout>(256, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, TextLayout> eldest) {
+            return size() > MAX_LAYOUTS;
+        }
+    };
 
     /** Screen text and world-space text keep separate atlases, so world text can never push the HUD's out. */
-    private final Map<Integer, Atlas> atlases = new HashMap<>();
-    private final Map<Integer, Atlas> worldAtlases = new HashMap<>();
-    private final FloatBuffer matrixBuffer = BufferUtils.createFloatBuffer(16);
-    private final float[] projection = new float[16];
-    private final float[] modelview = new float[16];
+    private final Map<Integer, GlyphAtlas> atlases = new HashMap<>();
+    private final Map<Integer, GlyphAtlas> worldAtlases = new HashMap<>();
 
     private final FontRendererExtension<TTFontRenderer> fontRendererExtension = new FontRendererExtension<>(this);
 
     public TTFontRenderer(Font font, boolean antiAlias, boolean fracMetrics) {
-        generateColors();
-        this.font = font;
+        this(font, null, antiAlias, fracMetrics);
+    }
+
+    /** @param bold the bold weight of the font for {@code §l} text; null thickens the font itself */
+    public TTFontRenderer(Font font, Font bold, boolean antiAlias, boolean fracMetrics) {
+        this.face = new FontFace(font, bold, antiAlias, fracMetrics);
         this.antiAlias = antiAlias;
-        this.fracMetrics = fracMetrics;
-        this.emSize = font.getSize2D() / 2f;
-        measure();
     }
 
     /**
-     * Glyphs are rasterised on first use at whatever size they are drawn, so there is nothing to
-     * build up front; kept so existing start-up code still works.
+     * Glyphs are rasterised on first use at whatever size they are drawn, so there are no textures to build;
+     * this gets Java's font code loaded before the first frame needs it.
      */
     public void generateTextures() {
-    }
-
-    /** The original renderer's metrics: a plain Graphics2D, so integer advances and ascent. */
-    private void measure() {
-        Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
-        g.setFont(font);
-        baseMetrics = g.getFontMetrics();
-        Rectangle2D bounds = baseMetrics.getStringBounds("A", g);
-        g.dispose();
-        cellHeight = (float) Math.ceil(bounds.getHeight());
-        height = (cellHeight - MARGIN) / 2f;
-        // glyphs were drawn 2 units above y, with the baseline at the ascent in base pixels
-        FontRenderContext frc = new FontRenderContext(null, antiAlias, fracMetrics);
-        Rectangle2D hBounds = font.createGlyphVector(frc, "H").getVisualBounds();
-        capHeight = hBounds.getHeight() > 0 ? (float) (-hBounds.getMinY() / 2.0) : (baseMetrics.getAscent() * 0.72f / 2f);
-        baseline = height / 2f - 0.8f + capHeight / 2f;
+        face.warmUp();
     }
 
     @Override
@@ -120,242 +95,322 @@ public class TTFontRenderer implements IFontRenderer {
 
     @Override
     public void drawString(String text, float x, float y, int color) {
-        text = NameHider.format(text);
-        if (text == null || text.length() == 0)
-            return;
-        renderString(text, x, y, color, false, currentTransform());
+        draw(text, x, y, color, PLAIN);
     }
 
     @Override
     public void drawStringWithShadow(String text, float x, float y, int color) {
-        text = NameHider.format(text);
-        if (text == null || text.length() == 0)
-            return;
-        Transform transform = currentTransform();
-        renderString(text, x + 0.5f, y + 0.5f, color, true, transform);
-        renderString(text, x, y, color, false, transform);
+        draw(text, x, y, color, SHADOW);
+    }
+
+    @Override
+    public void drawStringWithOutline(String text, float x, float y, int color) {
+        draw(text, x, y, color, OUTLINE);
     }
 
     @Override
     public float getWidth(String text) {
         text = NameHider.format(text);
-        if (text == null || text.length() == 0)
-            return 0;
-        float width = 0;
-        int length = text.length();
-        for (int i = 0; i < length; i++) {
-            char character = text.charAt(i);
-            if (character == COLOR_INVOKER || (i > 0 ? text.charAt(i - 1) : '.') == COLOR_INVOKER
-                    || !isValid(character))
-                continue;
-            width += advance(character);
-        }
-        return width;
+        return text == null || text.isEmpty() ? 0 : layout(text).width;
     }
 
     @Override
     public float getHeight(@NotNull String text) {
-        return height;
+        return face.height;
     }
 
-    /** The original per-character advance: the glyph's cell width less its margins, halved. */
-    private float advance(char character) {
-        Float advance = advances.get((int) character);
-        if (advance == null) {
-            advance = (float) Math.ceil(baseMetrics.charWidth(character)) / 2f;
-            advances.put((int) character, advance);
+    private TextLayout layout(String text) {
+        synchronized (layouts) {
+            TextLayout layout = layouts.get(text);
+            if (layout == null) {
+                layout = new TextLayout(text, face);
+                layouts.put(text, layout);
+            }
+            return layout;
         }
-        return advance;
     }
 
-    private void renderString(CharSequence text, float x, float y, int color, boolean shadow, Transform transform) {
-        int rasterSize = Math.round(emSize * transform.pixelsPerUnit);
-        Atlas atlas;
-        if (transform.snap) {
-            atlas = atlas(rasterSize, false);
-        } else {
-            // World-space text (rotated or in perspective) can't be pixel-snapped, and its size on screen
-            // changes with every camera move: give it a few shared size steps instead of an atlas per size.
-            // Off screen it is skipped before anything is rasterised: beside or behind the camera the size
-            // works out huge (it divides by the distance in front of the camera), and every nametag around
-            // the player used to rasterise giant glyphs into new atlases each frame.
-            if (!transform.mayShow(x, y, getWidth(text.toString()), height))
-                return;
-            atlas = atlas(Math.max(MIN_WORLD_RASTER, Math.min(MAX_WORLD_RASTER, sizeStep(rasterSize))), true);
+    private static int[] colourCodes() {
+        int[] codes = new int[16];
+        for (int i = 0; i < 16; i++) {
+            int bright = (i >> 3 & 1) * 85;
+            int red = (i >> 2 & 1) * 170 + bright;
+            int green = (i >> 1 & 1) * 170 + bright;
+            int blue = (i & 1) * 170 + bright;
+            if (i == 6)
+                red += 85;
+            codes[i] = red << 16 | green << 8 | blue;
         }
-        float unit = emSize / atlas.pixelSize;
+        return codes;
+    }
 
-        // rasterise everything first so all uploads happen before drawing starts
-        int length = text.length();
-        for (int i = 0; i < length; i++) {
-            char c = text.charAt(i);
-            if (c != COLOR_INVOKER && (i == 0 || text.charAt(i - 1) != COLOR_INVOKER) && isValid(c))
-                atlas.glyph(c);
-        }
+    // ---- drawing ---------------------------------------------------------------------------------
 
-        GL11.glPushMatrix();
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT
-                | GL11.GL_TEXTURE_BIT | GL11.GL_LINE_BIT);
+    private static final int PLAIN = 0, SHADOW = 1, OUTLINE = 2;
+    private static final float[][] OUTLINE_STEPS = {{-0.5f, 0}, {0.5f, 0}, {0, -0.5f}, {0, 0.5f}};
 
+    private void draw(String text, float x, float y, int color, int effect) {
+        text = NameHider.format(text);
+        if (text == null || text.isEmpty())
+            return;
+        TextLayout layout = layout(text);
+        if (layout.count == 0)
+            return;
+        TextTransform transform = currentTransform();
+        // Off screen it is skipped before anything is rasterised: beside or behind the camera the size of world
+        // text works out huge (it divides by the distance in front of the camera).
+        if (!transform.mayShow(x, y, layout.width, face.height))
+            return;
+
+        // Callers leave the alpha out for solid colours, so none at all means solid. Unlike vanilla, 1 to 3
+        // stay as faint as they are: text fading out must not flash back for its last frames.
+        if (color >>> 24 == 0)
+            color |= 0xFF000000;
+        if (color == 0x20FFFFFF)
+            color = 0xFFAFAFAF;
+
+        GlyphAtlas atlas = transform.snap
+                ? screenAtlas(face.emSize * transform.pixelsPerUnit)
+                : worldAtlas(face.emSize * transform.pixelsPerUnit);
+
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT);
+        GL11.glPushClientAttrib(GL11.GL_CLIENT_VERTEX_ARRAY_BIT);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
         GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         // while the GUI is captured to a texture (burn transition, list fade), keep alpha as true coverage
         // so anti-aliased glyph edges don't punch see-through holes in what they're drawn on
-        if (arsenic.utils.render.RenderUtils.captureCoverage)
-            org.lwjgl.opengl.GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
-                    GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        if (RenderUtils.captureCoverage)
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        else
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 
-        if ((color & 0xFC000000) == 0) { color |= 0xFF000000; }
-        if (color == 0x20FFFFFF) { color = 0xFFAFAFAF; }
-
-        float multiplier = (shadow ? 4 : 1);
-        float a = (float) (color >> 24 & 255) / 255.0F;
-        float r = (float) (color >> 16 & 255) / 255.0F;
-        float g = (float) (color >> 8 & 255) / 255.0F;
-        float b = (float) (color & 255) / 255.0F;
-        GL11.glColor4f(r / multiplier, g / multiplier, b / multiplier, a);
-
-        boolean underlined = false;
-        boolean strikethrough = false;
-        boolean obfuscated = false;
-
-        float baseY = transform.snapY(y + baseline);
-        int boundTexture = -1;
-        boolean drawing = false;
-
-        for (int i = 0; i < length; i++) {
-            char character = text.charAt(i);
-            char previous = i > 0 ? text.charAt(i - 1) : '.';
-            if (previous == COLOR_INVOKER)
-                continue;
-            if (character == COLOR_INVOKER) {
-                if (i + 1 >= length)
-                    break;
-                int index = "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(i + 1)));
-                if (drawing) {
-                    GL11.glEnd();
-                    drawing = false;
-                }
-                if (index < 16) {
-                    obfuscated = false;
-                    strikethrough = false;
-                    underlined = false;
-                    if (index < 0)
-                        index = 15;
-                    if (shadow)
-                        index += 16;
-                    int textColor = this.colorCodes[index];
-                    GL11.glColor4f((textColor >> 16) / 255.0F, (textColor >> 8 & 255) / 255.0F, (textColor & 255) / 255.0F, a);
-                } else if (index == 16)
-                    obfuscated = true;
-                else if (index == 18)
-                    strikethrough = true;
-                else if (index == 19)
-                    underlined = true;
-                else if (index == 20) {
-                    // italic: the glyphs have no italic variant, and it must keep the current colour
-                } else if (index == 17) {
-                    // bold: same, it used to fall into the reset below and turn the rest of the text white
-                } else {
-                    // reset (§r): back to the colour the string was drawn with
-                    obfuscated = false;
-                    strikethrough = false;
-                    underlined = false;
-                    GL11.glColor4f(r / multiplier, g / multiplier, b / multiplier, a);
-                }
-                continue;
-            }
-            if (!isValid(character))
-                continue;
-
-            float advance = advance(character);
-            if (obfuscated) {
-                char swapped = (char) (character + RANDOM.nextInt(Math.max(1, 256 - character)));
-                if (isValid(swapped)) {
-                    character = swapped;
-                    atlas.glyph(character);
-                }
-            }
-
-            Glyph glyph = atlas.glyph(character);
-            if (glyph != null) {
-                if (glyph.texture != boundTexture) {
-                    if (drawing) {
-                        GL11.glEnd();
-                        drawing = false;
-                    }
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, glyph.texture);
-                    boundTexture = glyph.texture;
-                }
-                if (!drawing) {
-                    GL11.glBegin(GL11.GL_QUADS);
-                    drawing = true;
-                }
-                boolean pua = character >= '\uE000' && character <= '\uF8FF';
-                float gx = transform.snapX(pua ? x + (advance - glyph.width * unit) / 2f : x + glyph.offsetX * unit);
-                float gy = pua ? transform.snapY(y + baseline - capHeight / 2f - glyph.height * unit / 2f) : baseY + glyph.offsetY * unit;
-                float gw = glyph.width * unit, gh = glyph.height * unit;
-                GL11.glTexCoord2f(glyph.u0, glyph.v0);
-                GL11.glVertex2f(gx, gy);
-                GL11.glTexCoord2f(glyph.u0, glyph.v1);
-                GL11.glVertex2f(gx, gy + gh);
-                GL11.glTexCoord2f(glyph.u1, glyph.v1);
-                GL11.glVertex2f(gx + gw, gy + gh);
-                GL11.glTexCoord2f(glyph.u1, glyph.v0);
-                GL11.glVertex2f(gx + gw, gy);
-            }
-
-            if (strikethrough || underlined) {
-                if (drawing) {
-                    GL11.glEnd();
-                    drawing = false;
-                }
-                // the same rows the original drew its lines at, in GUI units
-                float lineY = strikethrough ? y - 2 + cellHeight / 4f : y - 2 + (cellHeight - 15) / 2f;
-                drawLine(x, lineY, x + advance, lineY, 3);
-            }
-            x += advance;
+        Quads quads = Quads.INSTANCE;
+        quads.begin();
+        if (effect == SHADOW) {
+            float offset = 0.5f;
+            // a whole number of pixels, or the shadow is a blur of its own
+            if (transform.snap)
+                offset = Math.max(1, Math.round(offset * transform.pixelsPerUnit)) / transform.pixelsPerUnit;
+            addText(quads, layout, atlas, transform, x + offset, y + offset, color, true, false);
+        } else if (effect == OUTLINE) {
+            for (float[] step : OUTLINE_STEPS)
+                addText(quads, layout, atlas, transform, x + step[0], y + step[1], color & 0xFF000000, false, true);
         }
-        if (drawing)
-            GL11.glEnd();
+        addText(quads, layout, atlas, transform, x, y, color, false, false);
+        quads.flush();
 
+        GL11.glPopClientAttrib();
         GL11.glPopAttrib();
-        GL11.glPopMatrix();
     }
 
-    private boolean isValid(char c) {
-        return c >= 32 && c != 127 && (c < '\uD800' || c > '\uDFFF');
-    }
+    /**
+     * @param shadow    draw every colour at a quarter of its brightness
+     * @param oneColour ignore the string's colour codes
+     */
+    private void addText(Quads quads, TextLayout layout, GlyphAtlas atlas, TextTransform transform, float x, float y,
+                         int color, boolean shadow, boolean oneColour) {
+        int alpha = color & 0xFF000000;
+        int ownColour = alpha | (shadow ? quarter(color) : color & 0xFFFFFF);
+        boolean snap = transform.snap;
+        // raster pixels to GUI units, where glyphs aren't placed by the pixel
+        float unit = face.emSize / atlas.pixelSize;
+        float baseY = y + face.baseline;
+        float baseRow = snap ? Math.round(transform.toPixelY(baseY)) : 0;
+        int phases = atlas.phases;
 
-    private void drawLine(float x, float y, float x2, float y2, float width) {
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glLineWidth(width);
-        GL11.glBegin(GL11.GL_LINES);
-        GL11.glVertex2f(x, y);
-        GL11.glVertex2f(x2, y2);
-        GL11.glEnd();
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-    }
-
-    private void generateColors() {
-        for (int i = 0; i < 32; i++) {
-            int thingy = (i >> 3 & 1) * 85;
-            int red = (i >> 2 & 1) * 170 + thingy;
-            int green = (i >> 1 & 1) * 170 + thingy;
-            int blue = (i & 1) * 170 + thingy;
-            if (i == 6)
-                red += 85;
-            if (i >= 16) {
-                red /= 4;
-                green /= 4;
-                blue /= 4;
+        byte lastColour = TextLayout.OWN_COLOUR;
+        int rgba = ownColour, tone = GlyphAtlas.tone(ownColour);
+        for (int i = 0; i < layout.count; i++) {
+            if (!oneColour && layout.colours[i] != lastColour) {
+                lastColour = layout.colours[i];
+                rgba = colour(lastColour, ownColour, alpha, shadow);
+                tone = GlyphAtlas.tone(rgba);
             }
-            this.colorCodes[i] = (red & 255) << 16 | (green & 255) << 8 | blue & 255;
+            int style = layout.styles[i];
+            int c = layout.codePoints[i];
+            float penX = x + layout.x[i];
+            if ((style & TextLayout.OBFUSCATED) != 0) {
+                boolean bold = (style & TextLayout.BOLD) != 0;
+                float advance = face.advance(c, bold);
+                c = scramble(c, i, advance, bold);
+                penX += (advance - face.advance(c, bold)) / 2f;
+            }
+
+            if (FontFace.isIcon(c)) {
+                // centred on the middle of the capitals, on whole pixels
+                Glyph glyph = atlas.glyph(c, style, 0, tone);
+                if (glyph.texture == 0)
+                    continue;
+                float centreX = penX + face.advance(c, (style & TextLayout.BOLD) != 0) / 2f, centreY = baseY - face.capHeight / 2f;
+                if (snap)
+                    addPixels(quads, glyph, transform,
+                            Math.round(transform.toPixelX(centreX) - transform.directionX * glyph.width / 2f),
+                            Math.round(transform.toPixelY(centreY) - transform.directionY * glyph.height / 2f), rgba);
+                else
+                    addUnits(quads, glyph, centreX - glyph.width * unit / 2f, centreY - glyph.height * unit / 2f, unit, rgba);
+            } else if (snap) {
+                int steps = Math.round(transform.toPixelX(penX) * phases);
+                int column = Math.floorDiv(steps, phases);
+                Glyph glyph = atlas.glyph(c, style, steps - column * phases, tone);
+                if (glyph.texture != 0)
+                    addPixels(quads, glyph, transform, column + transform.directionX * glyph.offsetX,
+                            baseRow + transform.directionY * glyph.offsetY, rgba);
+            } else {
+                Glyph glyph = atlas.glyph(c, style, 0, tone);
+                if (glyph.texture != 0)
+                    addUnits(quads, glyph, penX + glyph.offsetX * unit, baseY + glyph.offsetY * unit, unit, rgba);
+            }
+        }
+        if (layout.lined) {
+            addLines(quads, layout, atlas, transform, x, baseY, ownColour, shadow, oneColour, TextLayout.UNDERLINE, face.underlineY);
+            addLines(quads, layout, atlas, transform, x, baseY, ownColour, shadow, oneColour, TextLayout.STRIKE, face.strikeY);
+        }
+    }
+
+    /** One bar per run of characters that share the line and its colour. */
+    private void addLines(Quads quads, TextLayout layout, GlyphAtlas atlas, TextTransform transform, float x, float baseY,
+                          int ownColour, boolean shadow, boolean oneColour, int style, float centre) {
+        for (int i = 0; i < layout.count; ) {
+            if ((layout.styles[i] & style) == 0) {
+                i++;
+                continue;
+            }
+            int end = i + 1;
+            while (end < layout.count && (layout.styles[end] & style) != 0 && layout.colours[end] == layout.colours[i])
+                end++;
+            float x0 = x + layout.x[i], x1 = x + layout.x[end];
+            float y0 = baseY + centre - face.lineThickness / 2f, y1 = y0 + face.lineThickness;
+            if (transform.snap) {
+                float rows = Math.max(1, Math.round(face.lineThickness * transform.pixelsPerUnit));
+                float row = Math.round(transform.toPixelY(baseY)) + transform.directionY * Math.round(centre * transform.pixelsPerUnit - rows / 2f);
+                y0 = transform.fromPixelY(row);
+                y1 = transform.fromPixelY(row + transform.directionY * rows);
+                x0 = transform.fromPixelX(Math.round(transform.toPixelX(x0)));
+                x1 = transform.fromPixelX(Math.round(transform.toPixelX(x1)));
+            }
+            int rgba = oneColour ? ownColour : colour(layout.colours[i], ownColour, ownColour & 0xFF000000, shadow);
+            float uv = GlyphAtlas.WHITE_UV;
+            quads.add(atlas.whitePage(), x0, y0, x1, y1, uv, uv, uv, uv, rgba);
+            i = end;
+        }
+    }
+
+    private static int colour(byte code, int ownColour, int alpha, boolean shadow) {
+        if (code == TextLayout.OWN_COLOUR)
+            return ownColour;
+        int rgb = COLOUR_CODES[code];
+        return alpha | (shadow ? quarter(rgb) : rgb);
+    }
+
+    private static int quarter(int rgb) {
+        return rgb >> 2 & 0x3F3F3F;
+    }
+
+    /** A glyph drawn texel for pixel; pixelX and pixelY are its first texel's corner on screen. */
+    private static void addPixels(Quads quads, Glyph glyph, TextTransform transform, float pixelX, float pixelY, int rgba) {
+        quads.add(glyph.texture, transform.fromPixelX(pixelX), transform.fromPixelY(pixelY),
+                transform.fromPixelX(pixelX + transform.directionX * glyph.width),
+                transform.fromPixelY(pixelY + transform.directionY * glyph.height),
+                glyph.u0, glyph.v0, glyph.u1, glyph.v1, rgba);
+    }
+
+    private static void addUnits(Quads quads, Glyph glyph, float x, float y, float unit, int rgba) {
+        quads.add(glyph.texture, x, y, x + glyph.width * unit, y + glyph.height * unit,
+                glyph.u0, glyph.v0, glyph.u1, glyph.v1, rgba);
+    }
+
+    /** A random character about as wide as the real one; the same one for the text and its shadow. */
+    private int scramble(int c, int index, float advance, boolean bold) {
+        if (Character.isWhitespace(c))
+            return c;
+        long seed = (System.currentTimeMillis() / SCRAMBLE_MS * 31 + index) * 0x9E3779B97F4A7C15L;
+        int best = c;
+        float bestGap = Float.MAX_VALUE;
+        for (int attempt = 0; attempt < 6; attempt++) {
+            int candidate = 33 + (int) ((seed >>> 40) % 94);
+            float gap = Math.abs(face.advance(candidate, bold) - advance);
+            if (gap < bestGap) {
+                best = candidate;
+                bestGap = gap;
+            }
+            if (gap < face.emSize * 0.06f)
+                break;
+            seed = seed * 0x5DEECE66DL + 0xBL;
+        }
+        return best;
+    }
+
+    /** Collects textured, coloured quads and draws them in one call per texture. */
+    private static final class Quads {
+        static final Quads INSTANCE = new Quads();
+        /** x, y, u, v, colour. */
+        private static final int INTS = 5, STRIDE = INTS * 4;
+        private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+
+        private int[] data = new int[256 * 4 * INTS];
+        private int size, texture;
+        private ByteBuffer bytes;
+        private IntBuffer ints;
+        private FloatBuffer positions, texCoords;
+        private ByteBuffer colours;
+
+        void begin() {
+            size = 0;
+            texture = 0;
+        }
+
+        void add(int page, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int argb) {
+            if (page != texture) {
+                flush();
+                texture = page;
+            }
+            if (size + 4 * INTS > data.length)
+                data = java.util.Arrays.copyOf(data, data.length * 2);
+            // red, green, blue, alpha in memory order
+            int rgba = LITTLE_ENDIAN
+                    ? argb & 0xFF00FF00 | argb >> 16 & 0xFF | (argb & 0xFF) << 16
+                    : argb << 8 | argb >>> 24;
+            vertex(x0, y0, u0, v0, rgba);
+            vertex(x0, y1, u0, v1, rgba);
+            vertex(x1, y1, u1, v1, rgba);
+            vertex(x1, y0, u1, v0, rgba);
+        }
+
+        private void vertex(float x, float y, float u, float v, int rgba) {
+            data[size++] = Float.floatToRawIntBits(x);
+            data[size++] = Float.floatToRawIntBits(y);
+            data[size++] = Float.floatToRawIntBits(u);
+            data[size++] = Float.floatToRawIntBits(v);
+            data[size++] = rgba;
+        }
+
+        void flush() {
+            if (size == 0)
+                return;
+            if (bytes == null || bytes.capacity() < size * 4) {
+                bytes = BufferUtils.createByteBuffer(data.length * 4);
+                ints = bytes.asIntBuffer();
+                positions = bytes.asFloatBuffer();
+                texCoords = bytes.asFloatBuffer();
+                texCoords.position(2);
+                colours = bytes.duplicate().order(ByteOrder.nativeOrder());
+                colours.position(16);
+            }
+            ints.clear();
+            ints.put(data, 0, size);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
+            GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
+            GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
+            GL11.glVertexPointer(2, STRIDE, positions);
+            GL11.glTexCoordPointer(2, STRIDE, texCoords);
+            GL11.glColorPointer(4, true, STRIDE, colours);
+            GL11.glDrawArrays(GL11.GL_QUADS, 0, size / INTS);
+            size = 0;
         }
     }
 
@@ -372,6 +427,9 @@ public class TTFontRenderer implements IFontRenderer {
     private static float[][] batchRows;
     private static float batchReadScale = 1f;
     private static float batchScale = 1f;
+    private static final FloatBuffer MATRIX_BUFFER = BufferUtils.createFloatBuffer(16);
+    private static final float[] PROJECTION = new float[16];
+    private static final float[] MODELVIEW = new float[16];
 
     /** Starts a run of strings drawn under one unchanged matrix (apart from FontRendererExtension scaling). */
     public static void beginBatch() {
@@ -396,133 +454,81 @@ public class TTFontRenderer implements IFontRenderer {
      * Reads projection x modelview to find the text's size in screen pixels and to snap glyphs to
      * the pixel grid. Works whatever transforms are active, including the ClickGUI's own projection.
      */
-    private Transform currentTransform() {
+    private static TextTransform currentTransform() {
         Minecraft mc = Minecraft.getMinecraft();
         if (batchDepth > 0 && batchRows != null) {
             // a uniform scale S multiplies the x, y and z columns of P * M
             float k = batchScale / batchReadScale;
-            return new Transform(scaled(batchRows[0], k), scaled(batchRows[1], k), scaled(batchRows[2], k),
+            return new TextTransform(scaled(batchRows[0], k), scaled(batchRows[1], k), scaled(batchRows[2], k),
                     mc.displayWidth, mc.displayHeight);
         }
-        matrixBuffer.clear();
-        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, matrixBuffer);
-        matrixBuffer.get(projection);
-        matrixBuffer.clear();
-        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, matrixBuffer);
-        matrixBuffer.get(modelview);
+        MATRIX_BUFFER.clear();
+        GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, MATRIX_BUFFER);
+        MATRIX_BUFFER.get(PROJECTION);
+        MATRIX_BUFFER.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX_BUFFER);
+        MATRIX_BUFFER.get(MODELVIEW);
         // rows 0, 1 and 3 of P * M (column-major), for the x, y and w of a point at z = 0
         float[] row0 = row(0), row1 = row(1), row3 = row(3);
         if (batchDepth > 0) {
-            batchRows = new float[][]{row0.clone(), row1.clone(), row3.clone()};
+            batchRows = new float[][]{row0, row1, row3};
             batchReadScale = batchScale;
         }
-        return new Transform(row0, row1, row3, mc.displayWidth, mc.displayHeight);
+        return new TextTransform(row0, row1, row3, mc.displayWidth, mc.displayHeight);
     }
 
     private static float[] scaled(float[] row, float k) {
         return k == 1f ? row : new float[]{row[0] * k, row[1] * k, row[2] * k, row[3]};
     }
 
-    private float[] row(int r) {
+    private static float[] row(int r) {
         float[] out = new float[4];
         for (int c = 0; c < 4; c++) {
             float sum = 0;
             for (int k = 0; k < 4; k++)
-                sum += projection[k * 4 + r] * modelview[c * 4 + k];
+                sum += PROJECTION[k * 4 + r] * MODELVIEW[c * 4 + k];
             out[c] = sum;
         }
         return out;
     }
 
-    private static final class Transform {
-        final float pixelsPerUnit;
-        private final float[] rx, ry, rw;
-        private final float width, height;
-        private final boolean snap;
-
-        Transform(float[] rx, float[] ry, float[] rw, int width, int height) {
-            this.rx = rx;
-            this.ry = ry;
-            this.rw = rw;
-            this.width = width;
-            this.height = height;
-            float w = Math.abs(rw[3]) < 1e-6f ? 1f : rw[3];
-            // only plain 2D transforms (no rotation, no perspective) can be snapped exactly
-            boolean flat = Math.abs(rw[0]) < 1e-6f && Math.abs(rw[1]) < 1e-6f && Math.abs(w - 1f) < 1e-4f;
-            this.snap = flat && Math.abs(rx[1]) < 1e-6f && Math.abs(ry[0]) < 1e-6f && Math.abs(rx[0]) > 1e-6f && Math.abs(ry[1]) > 1e-6f;
-            float sx = (float) Math.hypot(rx[0], ry[0]) * width / 2f / Math.abs(w);
-            this.pixelsPerUnit = Math.max(0.01f, sx);
-        }
-
-        /**
-         * False when a string's box, with a generous margin for glyph overhang, lies wholly outside one side of
-         * the view. The test is done in clip space against each plane, so it holds for points behind the camera.
-         */
-        boolean mayShow(float x, float y, float textWidth, float textHeight) {
-            float margin = textHeight * 2f;
-            float x0 = x - margin, x1 = x + textWidth + margin, y0 = y - margin, y1 = y + textHeight + margin;
-            int behind = 0, left = 0, right = 0, below = 0, above = 0;
-            for (int corner = 0; corner < 4; corner++) {
-                float px = (corner & 1) == 0 ? x0 : x1, py = (corner & 2) == 0 ? y0 : y1;
-                float cx = rx[0] * px + rx[1] * py + rx[3];
-                float cy = ry[0] * px + ry[1] * py + ry[3];
-                float cw = rw[0] * px + rw[1] * py + rw[3];
-                if (cw <= 0f)
-                    behind++;
-                if (cx < -cw)
-                    left++;
-                if (cx > cw)
-                    right++;
-                if (cy < -cw)
-                    below++;
-                if (cy > cw)
-                    above++;
-            }
-            return behind < 4 && left < 4 && right < 4 && below < 4 && above < 4;
-        }
-
-        float snapX(float v) {
-            if (!snap)
-                return v;
-            float device = Math.round((rx[0] * v + rx[3] + 1f) / 2f * width);
-            return ((device * 2f / width - 1f) - rx[3]) / rx[0];
-        }
-
-        float snapY(float v) {
-            if (!snap)
-                return v;
-            float device = Math.round((1f - (ry[1] * v + ry[3])) / 2f * height);
-            return ((1f - device * 2f / height) - ry[3]) / ry[1];
-        }
-    }
-
     // ---- glyph atlases ---------------------------------------------------------------------------
 
-    /** Snaps a raster size to a geometric ladder (about 20% apart), so nearby sizes share one atlas. */
-    private static int sizeStep(int pixelSize) {
-        int size = Math.max(4, Math.min(256, pixelSize));
-        double step = Math.round(Math.log(size) / Math.log(SIZE_STEP_RATIO));
-        return Math.max(4, Math.min(256, (int) Math.round(Math.pow(SIZE_STEP_RATIO, step))));
+    private GlyphAtlas screenAtlas(float pixelSize) {
+        int step = Math.round(clamp(pixelSize, MIN_RASTER, MAX_RASTER) * SIZES_PER_PIXEL);
+        return atlas(atlases, step, (float) step / SIZES_PER_PIXEL, false);
     }
 
-    private Atlas atlas(int pixelSize, boolean world) {
-        pixelSize = Math.max(4, Math.min(256, pixelSize));
-        Map<Integer, Atlas> pool = world ? worldAtlases : atlases;
+    /**
+     * World-space text (rotated or in perspective) can't be pixel-snapped, and its size on screen changes with
+     * every camera move: give it a few shared size steps (about 20% apart) instead of an atlas per size.
+     */
+    private GlyphAtlas worldAtlas(float pixelSize) {
+        double step = Math.round(Math.log(clamp(pixelSize, MIN_RASTER, MAX_RASTER)) / Math.log(SIZE_STEP_RATIO));
+        int size = (int) clamp(Math.round(Math.pow(SIZE_STEP_RATIO, step)), MIN_WORLD_RASTER, MAX_WORLD_RASTER);
+        return atlas(worldAtlases, size, size, true);
+    }
+
+    private static float clamp(float v, float min, float max) {
+        return Math.max(min, Math.min(max, v));
+    }
+
+    private GlyphAtlas atlas(Map<Integer, GlyphAtlas> pool, int key, float pixelSize, boolean world) {
         long now = System.currentTimeMillis();
-        Atlas atlas = pool.get(pixelSize);
+        GlyphAtlas atlas = pool.get(key);
         if (atlas == null) {
             if (pool.size() >= MAX_ATLASES) {
-                Iterator<Atlas> it = pool.values().iterator();
+                Iterator<GlyphAtlas> it = pool.values().iterator();
                 while (it.hasNext()) {
-                    Atlas old = it.next();
+                    GlyphAtlas old = it.next();
                     if (now - old.lastUsed > ATLAS_IDLE_MS) {
                         old.delete();
                         it.remove();
                     }
                 }
                 if (pool.size() >= MAX_ATLASES) {
-                    Atlas oldest = null, nearest = null;
-                    for (Atlas candidate : pool.values()) {
+                    GlyphAtlas oldest = null, nearest = null;
+                    for (GlyphAtlas candidate : pool.values()) {
                         if (oldest == null || candidate.lastUsed < oldest.lastUsed)
                             oldest = candidate;
                         if (nearest == null || sizeDistance(candidate.pixelSize, pixelSize) < sizeDistance(nearest.pixelSize, pixelSize))
@@ -541,152 +547,15 @@ public class TTFontRenderer implements IFontRenderer {
                     pool.values().remove(oldest);
                 }
             }
-            atlas = new Atlas(pixelSize);
-            pool.put(pixelSize, atlas);
+            atlas = new GlyphAtlas(face, pixelSize, world, antiAlias);
+            pool.put(key, atlas);
         }
         atlas.lastUsed = now;
         return atlas;
     }
 
     /** How far apart two raster sizes are as a ratio, so 10 vs 12 counts as far as 100 vs 120. */
-    private static double sizeDistance(int a, int b) {
+    private static double sizeDistance(float a, float b) {
         return Math.abs(Math.log((double) a / b));
-    }
-
-    /** Glyph pixels are staged here before upload; reused so each glyph doesn't allocate native memory. */
-    private static ByteBuffer uploadScratch;
-
-    private static ByteBuffer uploadBuffer(int bytes) {
-        if (uploadScratch == null || uploadScratch.capacity() < bytes)
-            uploadScratch = BufferUtils.createByteBuffer(Math.max(bytes, 64 * 64 * 4));
-        uploadScratch.clear();
-        return uploadScratch;
-    }
-
-    private static final class Glyph {
-        final int texture;
-        final float u0, v0, u1, v1;
-        /** Position relative to the pen on the baseline, and size, in raster pixels. */
-        final int offsetX, offsetY, width, height;
-
-        Glyph(int texture, float u0, float v0, float u1, float v1, int offsetX, int offsetY, int width, int height) {
-            this.texture = texture;
-            this.u0 = u0;
-            this.v0 = v0;
-            this.u1 = u1;
-            this.v1 = v1;
-            this.offsetX = offsetX;
-            this.offsetY = offsetY;
-            this.width = width;
-            this.height = height;
-        }
-    }
-
-    /** The glyphs at one pixel size, packed onto 512x512 texture pages. */
-    private final class Atlas {
-        private static final int PAGE = 512;
-        private static final int PAD = 1;
-
-        final int pixelSize;
-        long lastUsed;
-        private final Font raster;
-        private final FontRenderContext context;
-        private final Map<Character, Glyph> glyphs = new HashMap<>();
-        private final List<Integer> pages = new ArrayList<>();
-        private int shelfX, shelfY, shelfHeight;
-
-        Atlas(int pixelSize) {
-            this.pixelSize = pixelSize;
-            this.raster = font.deriveFont((float) pixelSize);
-            this.context = new FontRenderContext(null, antiAlias, fracMetrics);
-        }
-
-        /** The glyph for a character, rasterising it on first use; null for blank characters. */
-        Glyph glyph(char c) {
-            if (glyphs.containsKey(c))
-                return glyphs.get(c);
-            Glyph glyph = rasterise(c);
-            glyphs.put(c, glyph);
-            return glyph;
-        }
-
-        private Glyph rasterise(char c) {
-            GlyphVector vector = raster.createGlyphVector(context, String.valueOf(c));
-            Rectangle bounds = vector.getPixelBounds(context, 0, 0);
-            if (bounds.width <= 0 || bounds.height <= 0)
-                return null;
-            int w = bounds.width + PAD * 2, h = bounds.height + PAD * 2;
-            if (w > PAGE || h > PAGE)
-                return null;
-
-            BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = image.createGraphics();
-            if (antiAlias) {
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            }
-            if (fracMetrics)
-                g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g.setColor(Color.WHITE);
-            g.drawGlyphVector(vector, PAD - bounds.x, PAD - bounds.y);
-            g.dispose();
-
-            // find room: this shelf, a new shelf, or a new page
-            if (shelfX + w > PAGE) {
-                shelfX = 0;
-                shelfY += shelfHeight;
-                shelfHeight = 0;
-            }
-            if (pages.isEmpty() || shelfY + h > PAGE) {
-                pages.add(newPage());
-                shelfX = 0;
-                shelfY = 0;
-                shelfHeight = 0;
-            }
-            int texture = pages.get(pages.size() - 1);
-            int px = shelfX, py = shelfY;
-            shelfX += w;
-            shelfHeight = Math.max(shelfHeight, h);
-
-            // read the raster's backing array: BufferedImage.getRGB per pixel goes through the colour model and
-            // took tens of milliseconds for large world-space glyphs
-            int[] argb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-            ByteBuffer pixels = uploadBuffer(w * h * 4);
-            for (int p : argb)
-                pixels.put((byte) 255).put((byte) 255).put((byte) 255).put((byte) (p >>> 24));
-            pixels.flip();
-            GL11.glPushAttrib(GL11.GL_TEXTURE_BIT);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, px, py, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
-            GL11.glPopAttrib();
-
-            float s = 1f / PAGE;
-            return new Glyph(texture, px * s, py * s, (px + w) * s, (py + h) * s,
-                    bounds.x - PAD, bounds.y - PAD, w, h);
-        }
-
-        private int newPage() {
-            int texture = GL11.glGenTextures();
-            GL11.glPushAttrib(GL11.GL_TEXTURE_BIT);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, PAGE, PAGE, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE,
-                    BufferUtils.createByteBuffer(PAGE * PAGE * 4));
-            GL11.glPopAttrib();
-            return texture;
-        }
-
-        void delete() {
-            for (int texture : pages)
-                GL11.glDeleteTextures(texture);
-            pages.clear();
-            glyphs.clear();
-        }
     }
 }

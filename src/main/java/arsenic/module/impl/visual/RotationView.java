@@ -68,8 +68,8 @@ public class RotationView extends Module {
         int totalH = Math.round(viewH + pad * 2f + footerH);
         hud.setSize(totalW, totalH);
 
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         HudStyle.card(x, y, x + totalW, y + totalH, HudStyle.RADIUS_CARD, 225);
 
         float vx = HudStyle.snap(x + pad);

@@ -73,8 +73,8 @@ public class TimerBalanceHud extends Module {
             return;
 
         hud.setSize(WIDTH, HEIGHT);
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
 
         HudStyle.card(x, y, x + WIDTH, y + HEIGHT, HudStyle.RADIUS_CARD, 195);
 
@@ -109,8 +109,8 @@ public class TimerBalanceHud extends Module {
     public final Listener<EventShader.Blur> blurListener = event -> {
         if (mc.thePlayer == null || !shouldRender())
             return;
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         DrawUtils.drawRoundedRect(x, y, x + WIDTH, y + HEIGHT, HudStyle.RADIUS_CARD, 0xFFFFFFFF);
     };
 

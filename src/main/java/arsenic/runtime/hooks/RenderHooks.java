@@ -20,6 +20,7 @@ import arsenic.module.impl.visual.PostProcessing;
 import arsenic.module.impl.visual.RotationView;
 import arsenic.utils.java.FrameProfiler;
 import arsenic.utils.render.FirstPersonRender;
+import arsenic.utils.render.GpuInfo;
 
 
 import arsenic.module.impl.visual.custommainmenu.ScreenTransition;
@@ -468,7 +469,7 @@ public final class RenderHooks {
             return;
         boolean redirected = RenderTargets.beginVisuals();
         try {
-            if (!System.getProperty("os.name").toLowerCase().contains("mac")) {
+            if (GpuInfo.allows(GpuInfo.Effect.HUD_BLUR)) {
                 PostProcessing postProcessing = Arsenic.getArsenic().getModuleManager().getModuleByClass(PostProcessing.class);
                 if (postProcessing.isEnabled()) {
                     long start = FrameProfiler.start();

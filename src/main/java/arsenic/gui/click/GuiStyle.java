@@ -1,5 +1,6 @@
 package arsenic.gui.click;
 
+import arsenic.utils.render.GpuInfo;
 import arsenic.main.Arsenic;
 import arsenic.utils.java.MathUtils;
 import arsenic.utils.interfaces.ISerializable;
@@ -152,6 +153,8 @@ public final class GuiStyle implements ISerializable {
     private int panelRadius = 10;
     /** Smaller module rows (columns layout). */
     private boolean compactRows = true;
+    /** How much the client may ask of the GPU. */
+    private GpuInfo.Quality graphics = GpuInfo.Quality.AUTO;
     /** Blur the world behind the GUI. */
     private boolean worldBlur = true;
     /** File name inside ~/Arsenic/wallpapers, empty for none. */
@@ -192,6 +195,9 @@ public final class GuiStyle implements ISerializable {
 
     public boolean isCompactRows() { return compactRows; }
     public void setCompactRows(boolean compact) { compactRows = compact; }
+
+    public GpuInfo.Quality getGraphics() { return graphics; }
+    public void cycleGraphics() { graphics = graphics.next(); }
 
     public boolean isWorldBlur() { return worldBlur; }
     public void setWorldBlur(boolean blur) { worldBlur = blur; }
@@ -490,6 +496,7 @@ public final class GuiStyle implements ISerializable {
         try { if (obj.has("panelOpacity")) setPanelOpacity(obj.get("panelOpacity").getAsInt()); } catch (Exception ignored) {}
         try { if (obj.has("panelRadius")) setPanelRadius(obj.get("panelRadius").getAsInt()); } catch (Exception ignored) {}
  try { if (obj.has("compactRows")) compactRows = obj.get("compactRows").getAsBoolean(); } catch (Exception ignored) {}
+        try { if (obj.has("graphics")) graphics = GpuInfo.Quality.valueOf(obj.get("graphics").getAsString()); } catch (Exception ignored) {}
         try { if (obj.has("worldBlur")) worldBlur = obj.get("worldBlur").getAsBoolean(); } catch (Exception ignored) {}
         try { if (obj.has("wallpaper")) setWallpaper(obj.get("wallpaper").getAsString()); } catch (Exception ignored) {}
         try { if (obj.has("wallpaperDim")) setWallpaperDim(obj.get("wallpaperDim").getAsInt()); } catch (Exception ignored) {}
@@ -531,6 +538,7 @@ public final class GuiStyle implements ISerializable {
  obj.addProperty("panelOpacity", panelOpacity);
         obj.addProperty("panelRadius", panelRadius);
         obj.addProperty("compactRows", compactRows);
+        obj.addProperty("graphics", graphics.name());
         obj.addProperty("worldBlur", worldBlur);
         obj.addProperty("wallpaper", wallpaper);
  obj.addProperty("wallpaperDim", wallpaperDim);

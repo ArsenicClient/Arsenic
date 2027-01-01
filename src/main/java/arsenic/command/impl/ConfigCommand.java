@@ -35,7 +35,7 @@ public class ConfigCommand extends Command {
                     break;
                 case "load":
                     if (needsName(name)) break;
-                    if (configs.isCurrent(name)) {
+                    if (configs.isCurrent(name) && configs.isAutoSave()) {
                         PlayerUtils.addWaterMarkedMessageToChat("Already using " + configs.getCurrentName());
                     } else if (configs.loadConfig(name)) {
                         PlayerUtils.addWaterMarkedMessageToChat("Loaded " + configs.getCurrentName());
@@ -95,7 +95,8 @@ public class ConfigCommand extends Command {
                     break;
                 case "reset":
                     configs.resetCurrentConfig();
-                    PlayerUtils.addWaterMarkedMessageToChat("Reset " + configs.getCurrentName() + " to defaults");
+                    PlayerUtils.addWaterMarkedMessageToChat("Reset " + configs.getCurrentName() + " to defaults"
+                            + (configs.isAutoSave() ? "" : " (not saved yet)"));
                     break;
                 default:
                     PlayerUtils.addWaterMarkedMessageToChat(args[0] + " is not a valid argument (" + String.join(", ", SUBCOMMANDS) + ")");

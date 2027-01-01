@@ -24,18 +24,18 @@ buildscript {
 apply plugin: "net.minecraftforge.gradle.forge"
 apply plugin: "idea"
 
-// v3.<n>: n is the number of commits made since v3.0 (commit 903), so every commit bumps the minor version
+// v4.<n>: n is the number of commits made since v4.0 (commit 1035), so every commit bumps the minor version
 def commitCount = {
     try {
         def proc = ["git", "rev-list", "--count", "HEAD"].execute(null, projectDir)
         def n = proc.text.trim()
         proc.waitFor()
-        return proc.exitValue() == 0 ? n.toInteger() : 903
+        return proc.exitValue() == 0 ? n.toInteger() : 1035
     } catch (Exception ignored) {
-        return 903
+        return 1035
     }
 }()
-version          = "v3." + Math.max(0, commitCount - 903)
+version          = "v4." + Math.max(0, commitCount - 1035)
 group            = "arsenic"
 archivesBaseName = "Arsenic"
 

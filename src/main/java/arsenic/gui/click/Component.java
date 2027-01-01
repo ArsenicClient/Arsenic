@@ -53,8 +53,10 @@ public abstract class Component implements IContainable {
         if (mouseX < x2 && mouseY < y2) {
             if (mouseButton == 0)
                 pressed = true;
+            int sounds = arsenic.utils.java.SoundUtils.played();
             clickComponent(mouseX, mouseY, mouseButton);
-            playClickSound();
+            if (arsenic.utils.java.SoundUtils.played() == sounds)
+                playClickSound();
             return true;
         } else if (mouseX < (x2 + expandX) && mouseY < (y2 + expandY)) {
             if (this instanceof IContainer) {
@@ -105,7 +107,7 @@ public abstract class Component implements IContainable {
     protected void clickComponent(int mouseX, int mouseY, int mouseButton) {}
 
     protected void playClickSound() {
-        arsenic.utils.java.SoundUtils.cmajStep();
+        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.CLICK);
     }
 
     /** Hover goes through {@link arsenic.gui.design.Hover} so only the topmost component lights up. */

@@ -13,6 +13,7 @@ import arsenic.gui.themes.ThemeManager;
 import arsenic.main.Arsenic;
 import arsenic.utils.java.ColorUtils;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.PosInfo;
 import arsenic.utils.render.RenderInfo;
@@ -466,7 +467,7 @@ public class AddonPageComponent {
 
         @Override
         protected void playClickSound() {
-            SoundUtils.chordCategory();
+            SoundUtils.play(UiSound.CATEGORY);
         }
 
         @Override

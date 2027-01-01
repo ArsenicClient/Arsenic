@@ -17,6 +17,7 @@ import arsenic.module.Module;
 import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
 import arsenic.module.impl.client.TargetManager;
+import arsenic.module.impl.client.TargetSettings;
 import arsenic.module.impl.ghost.Hitflick;
 import arsenic.injection.accessor.IMixinEntity;
 import arsenic.module.property.ShowWhen;
@@ -77,6 +78,25 @@ public class KillAura extends Module {
     public final EnumProperty<AutoBlocker.Mode> autoBlock = new EnumProperty<>("Auto Block", AutoBlocker.Mode.None);
     @PropertyGroup(Group.VISUAL)
     public final BooleanProperty blockTracker = new BooleanProperty("Block Tracker", false);
+
+    @PropertyGroup(Group.ADVANCED)
+    public final EnumProperty<TargetManager.SortMode> sortMode = new EnumProperty<>(TargetSettings.SORT_MODE, TargetManager.SortMode.SmartSwitch);
+    @PropertyGroup(Group.ADVANCED)
+    public final DoubleProperty targetRange = new DoubleProperty(TargetSettings.RANGE, new DoubleValue(3, 10, 8, 0.1));
+    @PropertyGroup(Group.ADVANCED)
+    public final DoubleProperty targetFov = new DoubleProperty(TargetSettings.FOV, new DoubleValue(0, 360, 360, 1));
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetTeammates = new BooleanProperty(TargetSettings.TEAMMATES, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetInvis = new BooleanProperty(TargetSettings.INVIS, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetBots = new BooleanProperty(TargetSettings.BOTS, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetUnArmoured = new BooleanProperty(TargetSettings.UNARMOURED, true);
+
+    public final TargetSettings targeting = new TargetSettings(sortMode, targetTeammates, targetInvis, targetBots,
+            targetUnArmoured, targetFov, targetRange);
+
     private int hitsTaken, hitsBlocked;
     public EntityPlayer target = null;
     private boolean hadTarget = false;
@@ -100,7 +120,7 @@ public class KillAura extends Module {
 
     @Override
     public String getHudInfo() {
-        return TargetManager.sortMode.getValue().name().toLowerCase();
+        return sortMode.getValue().name().toLowerCase();
     }
 
     @Override
@@ -192,7 +212,7 @@ public class KillAura extends Module {
         if (hitflick.attackedThisTick()) {
             resetAttackCycle();
         }
-        EntityPlayer hitPlayer = hit instanceof EntityPlayer && TargetManager.isValidTarget((EntityPlayer) hit)
+        EntityPlayer hitPlayer = hit instanceof EntityPlayer && TargetManager.isValidTarget((EntityPlayer) hit, targeting)
                 ? (EntityPlayer) hit : null;
         // Hypixel Hold lowers the sword a tick early when the next tick's click would hurt the target
         if (packetBlock)
@@ -305,7 +325,7 @@ public class KillAura extends Module {
         if (Arsenic.getArsenic().getServerInfo().isInGuiServerSide()
                 || weaponOnly.getValue() && !PlayerUtils.isPlayerHoldingWeapon())
             return null;
-        List<EntityPlayer> candidates = TargetManager.getTargets();
+        List<EntityPlayer> candidates = TargetManager.getTargets(targeting);
         if (pitchBandActive()) {
             List<EntityPlayer> reachable = new ArrayList<>(candidates.size());
             for (EntityPlayer p : candidates) {
@@ -315,7 +335,7 @@ public class KillAura extends Module {
             candidates = reachable;
         }
         double aimRange = ATTACK_RANGE + (candidates.size() == 1 ? PRE_AIM_RANGE : 0);
-        picker.valueScale = TargetManager.sortMode.getValue() == TargetManager.SortMode.Fov ? 0.04f : 1f;
+        picker.valueScale = sortMode.getValue() == TargetManager.SortMode.Fov ? 0.04f : 1f;
         SilentRotationManager srm = Arsenic.getArsenic().getSilentRotationManager();
         Vec3 eyes = mc.thePlayer.getPositionEyes(1f);
         List<TargetPicker.Candidate> list = new ArrayList<>(candidates.size());
@@ -326,7 +346,7 @@ public class KillAura extends Module {
             float yaw = RotationUtils.yawTo(dx, dz);
             float pitch = RotationUtils.pitchTo(dx, dy, dz);
             float angle = Math.max(Math.abs(MathHelper.wrapAngleTo180_float(yaw - srm.yaw)), Math.abs(pitch - srm.pitch));
-            list.add(new TargetPicker.Candidate(p.getEntityId(), TargetManager.sortValue(p),
+            list.add(new TargetPicker.Candidate(p.getEntityId(), TargetManager.sortValue(p, targeting),
                     RotationUtils.getDistanceToEntityBox(p), angle));
         }
         int i = picker.pick(list, target == null ? Integer.MIN_VALUE : target.getEntityId(), aimRange);

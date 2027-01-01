@@ -313,7 +313,8 @@ public class Scaffold extends Module {
     }
 
     private static class HudDimensions {
-        int x, y, w, h;
+        float x, y;
+        int w, h;
         float cx, cy;
         float ringRadius;
     }
@@ -353,8 +354,8 @@ public class Scaffold extends Module {
         blockCounterY = hud.y;
 
         HudDimensions d = new HudDimensions();
-        d.x = hud.x;
-        d.y = hud.y;
+        d.x = hud.drawX();
+        d.y = hud.drawY();
         d.w = w;
         d.h = h;
         d.cx = d.x + w / 2f;

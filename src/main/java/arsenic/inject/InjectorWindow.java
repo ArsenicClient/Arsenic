@@ -51,7 +51,9 @@ final class InjectorWindow {
     private final ActionButton removeOneClientButton = new ActionButton("Remove");
     private final IconButton refreshButton = new IconButton(IconButton.REFRESH, "Refresh");
     private final Toggle showAll = new Toggle("Show every Java process");
-    private final Toggle autoUpdate = new Toggle("Auto-update");
+    private final CardLayout screens = new CardLayout();
+    private final JPanel screen = transparent(screens);
+    private boolean settingsOpen;
     private final ProgressBar progress = new ProgressBar();
     private final JLabel statusLabel = new JLabel(" ");
     private final JTextArea log = new JTextArea();
@@ -106,7 +108,9 @@ final class InjectorWindow {
         launchers.add(launchingInOneClient(), BorderLayout.SOUTH);
         bottom.add(launchers, BorderLayout.SOUTH);
         body.add(bottom, BorderLayout.SOUTH);
-        root.add(body, BorderLayout.CENTER);
+        screen.add(body, "games");
+        screen.add(settings(), "settings");
+        root.add(screen, BorderLayout.CENTER);
 
         frame.setUndecorated(true);
         frame.setContentPane(root);
@@ -153,6 +157,9 @@ final class InjectorWindow {
         minimise.addActionListener(() -> frame.setState(Frame.ICONIFIED));
         IconButton close = new IconButton(IconButton.CLOSE, "Close");
         close.addActionListener(() -> System.exit(0));
+        IconButton settings = new IconButton(IconButton.SETTINGS, "Settings");
+        settings.addActionListener(this::toggleSettings);
+        controls.add(settings);
         controls.add(minimise);
         controls.add(close);
         bar.add(controls, BorderLayout.EAST);
@@ -209,10 +216,6 @@ final class InjectorWindow {
         logToggle.addActionListener(this::toggleLog);
         JPanel linkRow = transparent(new FlowLayout(FlowLayout.LEFT, 0, 0));
         linkRow.add(logToggle);
-        autoUpdate.setSelected(Updater.isEnabled());
-        autoUpdate.onChange(() -> Updater.setEnabled(autoUpdate.isSelected()));
-        linkRow.add(Box.createHorizontalStrut(16));
-        linkRow.add(autoUpdate);
         statusColumn.add(linkRow);
         row.add(statusColumn, BorderLayout.CENTER);
         injectButton.addActionListener(this::injectSelected);
@@ -236,6 +239,61 @@ final class InjectorWindow {
         logScroll.setVisible(false);
         footer.add(logScroll, BorderLayout.SOUTH);
         return footer;
+    }
+
+    private void toggleSettings() {
+        settingsOpen = !settingsOpen;
+        screens.show(screen, settingsOpen ? "settings" : "games");
+    }
+
+    private JComponent settings() {
+        JPanel header = transparent(new BorderLayout());
+        header.add(label("Settings", 15f, Font.BOLD, TEXT), BorderLayout.WEST);
+        LinkLabel back = new LinkLabel("Back to games");
+        back.addActionListener(this::toggleSettings);
+        header.add(back, BorderLayout.EAST);
+
+        JPanel rows = transparent(null);
+        rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+        rows.add(setting("Auto-update", LauncherSettings.AUTO_UPDATE,
+                "Gets the latest release when this window opens."));
+        rows.add(Box.createVerticalStrut(8));
+        rows.add(setting("Count launches", LauncherSettings.COUNT_LAUNCHES,
+                "Adds 1 to a daily total when Arsenic starts, so we know how much it is used.",
+                "Sends the version, edition and type of game. Nothing about you."));
+
+        JPanel page = transparent(new BorderLayout(0, 14));
+        page.setBorder(new EmptyBorder(6, 20, 18, 20));
+        page.add(header, BorderLayout.NORTH);
+        JPanel top = transparent(new BorderLayout());
+        top.add(rows, BorderLayout.NORTH);
+        page.add(top, BorderLayout.CENTER);
+        return page;
+    }
+
+    private static JComponent setting(String name, String key, String... about) {
+        JPanel card = new JPanel(new BorderLayout(0, 8)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = smooth(g);
+                g2.setColor(SURFACE);
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+                g2.setColor(BORDER);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+                g2.dispose();
+            }
+        };
+        card.setOpaque(false);
+        card.setBorder(new EmptyBorder(14, 16, 14, 16));
+        Toggle toggle = new Toggle(name);
+        toggle.setSelected(LauncherSettings.isOn(key));
+        toggle.onChange(() -> LauncherSettings.set(key, toggle.isSelected()));
+        card.add(toggle, BorderLayout.NORTH);
+        JPanel lines = transparent(new GridLayout(0, 1, 0, 2));
+        for (String line : about)
+            lines.add(label(line, 12f, Font.PLAIN, new Color(0xA9A9B2)));
+        card.add(lines, BorderLayout.CENTER);
+        return card;
     }
 
     private void toggleLog() {
@@ -994,7 +1052,7 @@ final class InjectorWindow {
 
     /** A small square button with a drawn icon. */
     private static final class IconButton extends JComponent {
-        static final int REFRESH = 0, CLOSE = 1, MINIMISE = 2;
+        static final int REFRESH = 0, CLOSE = 1, MINIMISE = 2, SETTINGS = 3;
         private final int icon;
         private boolean hover;
         private Runnable action;
@@ -1056,6 +1114,13 @@ final class InjectorWindow {
                     break;
                 case MINIMISE:
                     g2.drawLine(cx - 5, cy, cx + 5, cy);
+                    break;
+                case SETTINGS:
+                    // two sliders
+                    g2.drawLine(cx - 6, cy - 4, cx + 6, cy - 4);
+                    g2.drawLine(cx - 6, cy + 4, cx + 6, cy + 4);
+                    g2.fillOval(cx + 1, cy - 7, 6, 6);
+                    g2.fillOval(cx - 6, cy + 1, 6, 6);
                     break;
                 default:
                     g2.drawArc(cx - 6, cy - 6, 12, 12, 60, 290);

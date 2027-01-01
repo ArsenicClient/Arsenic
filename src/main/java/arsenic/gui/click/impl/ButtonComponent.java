@@ -7,6 +7,7 @@ import arsenic.gui.design.M3Components;
 import arsenic.gui.themes.ThemeManager;
 import arsenic.main.Arsenic;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.RenderInfo;
 import arsenic.utils.timer.AnimationTimer;
@@ -56,10 +57,7 @@ public abstract class ButtonComponent extends Component {
     protected void clickComponent(int mouseX, int mouseY, int mouseButton) {
         boolean turningOn = !isEnabled();
         setEnabled(turningOn);
-        if (turningOn)
-            SoundUtils.chordEnable();
-        else
-            SoundUtils.chordDisable();
+        SoundUtils.play(turningOn ? UiSound.TOGGLE_ON : UiSound.TOGGLE_OFF);
         Arsenic.getArsenic().getConfigManager().saveConfig();
     }
 

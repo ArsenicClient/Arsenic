@@ -42,7 +42,7 @@ public class TargetHUD extends Module {
     private static final int SIMPLE_W = 136, SIMPLE_H = 34;
 
     private final HudElement hud = hudElement("TargetHUD", 100, 100, FACE_W, FACE_H);
-    private static final ShaderUtil roundedFaceShader = new ShaderUtil("roundedFace");
+    private static final ShaderUtil roundedFaceShader = ShaderUtil.orNull("roundedFace");
 
     public final EnumProperty<TargetHUDMode> mode = new EnumProperty<>("Mode", TargetHUDMode.Face);
     public final DoubleProperty fadeTime = new DoubleProperty("Fade Time (s)", new DoubleValue(1, 10, 3, 0.5));
@@ -162,7 +162,7 @@ public class TargetHUD extends Module {
         GL11.glTranslated(x + w / 2.0, y + h / 2.0, 0);
         GL11.glScalef(animatedScale, animatedScale, 1.0f);
         GL11.glTranslated(-(x + w / 2.0), -(y + h / 2.0), 0);
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, HudStyle.RADIUS_CARD, 0xFFFFFFFF);
+        DrawUtils.drawRoundedRect(x, y, x + w, y + h, HudStyle.RADIUS_CARD, M3.alpha(0xFFFFFFFF, (int) (255 * opacityFactor())));
         GL11.glPopMatrix();
     };
 

@@ -115,6 +115,7 @@ public final class Agent {
         // before the game defines anything, so addons can be compiled against Minecraft as it was defined
         recorder = new DefinedClasses();
         inst.addTransformer(recorder);
+        Retina.install(inst, status);
         Thread waiter = new Thread(() -> {
             try {
                 awaitGameStarted(inst, status);
@@ -296,7 +297,7 @@ public final class Agent {
         if (register != null)
             register.invoke(game.loader, "arsenic.runtime.AccessorTransformer");
         else
-            inst.addTransformer(new ClientTransformer(game.loader, runtimeNames, line -> status.accept("LOG " + line)));
+            inst.addTransformer(new ClientTransformer(game.loader, runtimeNames, jar, line -> status.accept("LOG " + line)));
         // loads a client class, so it has to come after the transformer that renames its Minecraft members (Lunar: MCP)
         checkClientNames(game);
 

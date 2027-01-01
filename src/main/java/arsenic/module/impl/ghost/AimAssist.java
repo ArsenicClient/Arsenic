@@ -20,6 +20,8 @@ import arsenic.module.ModuleCategory;
 import arsenic.module.ModuleInfo;
 import arsenic.module.impl.blatant.KillAura;
 import arsenic.module.impl.client.TargetManager;
+import arsenic.module.impl.client.TargetSettings;
+import arsenic.module.property.impl.BooleanProperty;
 import arsenic.module.property.impl.rangeproperty.RangeProperty;
 import arsenic.module.property.impl.rangeproperty.RangeValue;
 import arsenic.utils.rotations.AimController;
@@ -52,14 +54,30 @@ public class AimAssist extends Module {
     public final EnumProperty<AimMode> mode = new EnumProperty<>("Mode", AimMode.Override);
     public final EnumProperty<AimController.RotationMode> rotationMode = new EnumProperty<>("Rotation Mode", AimController.RotationMode.Lazy);
     public final EnumProperty<AimTarget> aimTarget = new EnumProperty<>("Target", AimTarget.Body);
-    /** Also limited by the Distance setting of TargetManager. */
-    public final DoubleProperty range = new DoubleProperty("Range", new DoubleValue(3, 10, 8, 0.1));
+    /** How far away a player can be for the aim to start; hits only reach 3 blocks. */
+    public final DoubleProperty targetRange = new DoubleProperty(TargetSettings.RANGE, new DoubleValue(3, 10, 4.5, 0.1));
     /** Stops aiming while a block is being broken, so the crosshair stays on it. */
     public final BooleanProperty pauseWhileMining = new BooleanProperty("Pause While Mining", false);
 
     @ShowWhen(property = "Rotation Mode", is = "Heuristics")
     @PropertyGroup(Group.ADVANCED)
     public final DoubleProperty missChance = new DoubleProperty("Miss Chance", new DoubleValue(0, 50, 5, 1));
+
+    @PropertyGroup(Group.ADVANCED)
+    public final EnumProperty<TargetManager.SortMode> sortMode = new EnumProperty<>(TargetSettings.SORT_MODE, TargetManager.SortMode.SmartSwitch);
+    @PropertyGroup(Group.ADVANCED)
+    public final DoubleProperty targetFov = new DoubleProperty(TargetSettings.FOV, new DoubleValue(0, 360, 180, 1));
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetTeammates = new BooleanProperty(TargetSettings.TEAMMATES, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetInvis = new BooleanProperty(TargetSettings.INVIS, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetBots = new BooleanProperty(TargetSettings.BOTS, true);
+    @PropertyGroup(Group.ADVANCED)
+    public final BooleanProperty targetUnArmoured = new BooleanProperty(TargetSettings.UNARMOURED, true);
+
+    public final TargetSettings targeting = new TargetSettings(sortMode, targetTeammates, targetInvis, targetBots,
+            targetUnArmoured, targetFov, targetRange);
 
     private static final float PREDICTION_TICKS = 3f;
     // Entity.setAngles scales mouse input by this before applying it to rotationYaw / rotationPitch
@@ -149,13 +167,10 @@ public class AimAssist extends Module {
         Hitflick hitflick = Arsenic.getArsenic().getModuleManager().getModuleByClass(Hitflick.class);
         if (hitflick.ownsRotation())
             return null;
-        double maxRange = range.getValue().getInput();
-        for (EntityLivingBase candidate : TargetManager.getTargets()) {
-            // the best target in range; a wall in front of it still stops the aim
-            if (RotationUtils.getDistanceToEntityBox(candidate) <= maxRange)
-                return isBehindWall(candidate) ? null : candidate;
-        }
-        return null;
+        EntityLivingBase candidate = TargetManager.getTarget(targeting);
+        if (candidate == null || isBehindWall(candidate))
+            return null;
+        return candidate;
     }
 
     private boolean isBehindWall(EntityLivingBase entity) {

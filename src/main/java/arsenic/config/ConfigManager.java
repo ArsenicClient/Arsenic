@@ -159,8 +159,11 @@ public class ConfigManager implements ISerializable {
 
     private void applyModule(Module module, JsonObject data) {
         JsonElement saved = data.get(module.getJsonKey());
-        JsonObject merged = merge(defaults.get(module.getJsonKey()),
-                saved != null && saved.isJsonObject() ? saved.getAsJsonObject() : null);
+        JsonObject values = saved != null && saved.isJsonObject() ? saved.getAsJsonObject() : null;
+        JsonObject oldTargets = OldTargets.valuesFor(module.getJsonKey(), data);
+        if (oldTargets != null)
+            values = merge(oldTargets, values);
+        JsonObject merged = merge(defaults.get(module.getJsonKey()), values);
         if (merged == null)
             return;
         try {
@@ -171,7 +174,7 @@ public class ConfigManager implements ISerializable {
     }
 
     /** A copy of base with every value of over on top; objects are merged key by key. */
-    private static JsonObject merge(JsonObject base, JsonObject over) {
+    static JsonObject merge(JsonObject base, JsonObject over) {
         if (base == null)
             return over;
         JsonObject result = (JsonObject) copy(base);
@@ -424,7 +427,11 @@ public class ConfigManager implements ISerializable {
 
     /* ---------------------------------------------------------------- operations */
 
-    /** Switches to another config, saving the one that was selected first. @return false if there is no config with that name */
+    /**
+     * Switches to another config. With autosave on the one that was selected is saved first; with it off its unsaved
+     * changes are dropped, so loading the selected config again goes back to how it was last saved.
+     * @return false if there is no config with that name
+     */
     public synchronized boolean loadConfig(String name) {
         ModuleConfig target = configs.get(name);
         if (target == null) {
@@ -521,7 +528,7 @@ public class ConfigManager implements ISerializable {
         return newName;
     }
 
-    /** Puts every module of the selected config back to its defaults (all off, no binds) and saves it. */
+    /** Puts every module of the selected config back to its defaults (all off, no binds) and saves it if autosave is on. */
     public synchronized void resetCurrentConfig() {
         applyModules(new JsonObject());
         saveConfigNow();

@@ -14,6 +14,7 @@ import arsenic.module.ModuleCategory;
 import arsenic.utils.font.FontRendererExtension;
 import arsenic.utils.java.MathUtils;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.PosInfo;
 import arsenic.utils.render.RenderInfo;
@@ -645,7 +646,7 @@ public final class ColumnLayout {
             configsComponent.clearFocus();
         for (Button b : buttons)
      if (button == 0 && mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) {
-         SoundUtils.chordOpen();
+         SoundUtils.play(UiSound.POPUP_OPEN);
   b.action.run();
   return true;
      }
@@ -659,7 +660,7 @@ public final class ColumnLayout {
       p.visible = false;
       if (p.configs)
           configsComponent.setCurrentCategory(false);
-      SoundUtils.chordEnum();
+      SoundUtils.play(UiSound.POPUP_CLOSE);
   } else if (button == 0) {
       dragging = p;
       dragDX = mx - p.x;
@@ -674,7 +675,7 @@ public final class ColumnLayout {
           p.save();
           saveConfig();
       }
-      SoundUtils.chordEnum();
+      SoundUtils.play(p.appearance || p.collapsed ? UiSound.COLLAPSE : UiSound.EXPAND);
          }
          return true;
      }
