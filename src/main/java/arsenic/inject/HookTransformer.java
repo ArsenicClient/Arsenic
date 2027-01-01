@@ -316,6 +316,11 @@ public final class HookTransformer implements ClassFileTransformer {
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/Entity;)V", PLAYER_HOOKS, "attackEntityHead");
         add(Kind.HEAD_RETURN, "client/entity/AbstractClientPlayer", "getLocationCape", "()Lnet/minecraft/util/ResourceLocation;",
                 PLAYER_HOOKS, "getLocationCape");
+        add(Kind.HEAD_RETURN, "client/entity/AbstractClientPlayer", "getLocationSkin", "()Lnet/minecraft/util/ResourceLocation;",
+                PLAYER_HOOKS, "getLocationSkin");
+        add(Kind.HEAD_RETURN, "client/entity/AbstractClientPlayer", "getSkinType", "()Ljava/lang/String;", PLAYER_HOOKS, "getSkinType");
+        add(Kind.HEAD_RETURN, "client/network/NetworkPlayerInfo", "getLocationSkin", "()Lnet/minecraft/util/ResourceLocation;",
+                PLAYER_HOOKS, "getPlayerListSkin");
         add(Kind.RETURN, "util/MovementInputFromOptions", "updatePlayerMoveState", "()V", PLAYER_HOOKS, "updatePlayerMoveStateReturn");
         add(Kind.HEAD, "world/World", "spawnEntityInWorld", "(Lnet/minecraft/entity/Entity;)Z", PLAYER_HOOKS, "spawnEntityInWorldHead");
     }

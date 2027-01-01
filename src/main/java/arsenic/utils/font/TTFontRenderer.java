@@ -1,5 +1,7 @@
 package arsenic.utils.font;
 
+import arsenic.module.impl.player.NameHider;
+
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -118,6 +120,7 @@ public class TTFontRenderer implements IFontRenderer {
 
     @Override
     public void drawString(String text, float x, float y, int color) {
+        text = NameHider.format(text);
         if (text == null || text.length() == 0)
             return;
         renderString(text, x, y, color, false, currentTransform());
@@ -125,6 +128,7 @@ public class TTFontRenderer implements IFontRenderer {
 
     @Override
     public void drawStringWithShadow(String text, float x, float y, int color) {
+        text = NameHider.format(text);
         if (text == null || text.length() == 0)
             return;
         Transform transform = currentTransform();
@@ -134,6 +138,7 @@ public class TTFontRenderer implements IFontRenderer {
 
     @Override
     public float getWidth(String text) {
+        text = NameHider.format(text);
         if (text == null || text.length() == 0)
             return 0;
         float width = 0;
