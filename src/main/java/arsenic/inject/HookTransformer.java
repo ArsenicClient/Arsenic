@@ -52,6 +52,7 @@ public final class HookTransformer implements ClassFileTransformer {
         BEFORE_CALL,     // void hook(self, args) before a call
         AFTER_CALL,      // void hook(self, args) after a call
         MODIFY_RESULT,   // R hook(self, R) applied to the value a call returns
+        MODIFY_FIELD,    // T hook(T) applied to the value a field read gives
         REDIRECT,        // R hook(receiver, callArgs) replaces a call
         BEFORE_FIELD     // void hook(self, args) before a field access
     }
@@ -95,6 +96,11 @@ public final class HookTransformer implements ClassFileTransformer {
             return this;
         }
 
+        /** Whether the hook is placed at a field, not a call. */
+        boolean atField() {
+            return kind == Kind.BEFORE_FIELD || kind == Kind.MODIFY_FIELD;
+        }
+
         Hook ordinal(int ordinal) {
             this.ordinal = ordinal;
             return this;
@@ -119,6 +125,7 @@ public final class HookTransformer implements ClassFileTransformer {
     private static final String ENTITY_HOOKS = HOOKS + "EntityHooks";
     private static final String RENDER_HOOKS = HOOKS + "RenderHooks";
     private static final String GUI_HOOKS = HOOKS + "GuiHooks";
+    private static final String OVERLAY_GUARD = HOOKS + "OverlayGuard";
     private static final String MISC_HOOKS = HOOKS + "MiscHooks";
 
     private final Map<String, List<Hook>> hooks = new LinkedHashMap<>(); // by runtime class name
@@ -146,7 +153,7 @@ public final class HookTransformer implements ClassFileTransformer {
             hook.rDesc = names.desc(hook.desc);
             if (hook.refName != null) {
                 hook.rRefOwner = names.type(hook.refOwner);
-                hook.rRefName = hook.kind == Kind.BEFORE_FIELD ? names.field(hook.refDeclOwner, hook.refName, hook.refDesc)
+                hook.rRefName = hook.atField() ? names.field(hook.refDeclOwner, hook.refName, hook.refDesc)
                         : names.method(hook.refDeclOwner, hook.refName, hook.refDesc);
                 hook.rRefDesc = names.desc(hook.refDesc);
             }
@@ -184,6 +191,8 @@ public final class HookTransformer implements ClassFileTransformer {
         add(Kind.HEAD, mc, "clickMouse", "()V", MINECRAFT_HOOKS, "clickMouseHead");
         add(Kind.BEFORE_CALL, mc, "clickMouse", "()V", MINECRAFT_HOOKS, "clickMouseBeforeSwing")
                 .ref(MC + "client/entity/EntityPlayerSP", "swingItem", "()V");
+
+        add(Kind.RETURN, mc, "updateDisplay", "()V", HOOKS + "RetinaScale", "updateDisplayReturn");
 
         String sp = "client/entity/EntityPlayerSP";
         add(Kind.HEAD_CANCEL, sp, "onUpdateWalkingPlayer", "()V", PLAYER_HOOKS, "onUpdateWalkingPlayerHead");
@@ -225,6 +234,9 @@ public final class HookTransformer implements ClassFileTransformer {
         if (!forge)
             add(Kind.REDIRECT, er, "updateCameraAndRender", "(FJ)V", GUI_HOOKS, "drawScreen")
                     .ref(MC + "client/gui/GuiScreen", "drawScreen", "(IIF)V");
+        add(Kind.MODIFY_FIELD, "client/gui/ScaledResolution", "<init>", "(Lnet/minecraft/client/Minecraft;)V", HOOKS + "RetinaScale", "guiScale")
+                .ref(MC + "client/settings/GameSettings", "guiScale", "I");
+        add(Kind.HEAD, "client/shader/Framebuffer", "framebufferRender", "(II)V", OVERLAY_GUARD, "beforePresent");
         add(Kind.HEAD_CANCEL, er, "getMouseOver", "(F)V", RENDER_HOOKS, "getMouseOver");
         add(Kind.HEAD_CANCEL, er, "hurtCameraEffect", "(F)V", RENDER_HOOKS, "hurtCameraEffectHead");
         add(Kind.HEAD, er, "setupFog", "(IF)V", RENDER_HOOKS, "setupFogHead");
@@ -362,6 +374,10 @@ public final class HookTransformer implements ClassFileTransformer {
                 Type ret = Type.getReturnType(hook.refDesc);
                 return Type.getMethodDescriptor(ret, Type.getObjectType(hook.owner), ret);
             }
+            case MODIFY_FIELD: {
+                Type value = Type.getType(hook.refDesc);
+                return Type.getMethodDescriptor(value, value);
+            }
             case REDIRECT: {
                 List<Type> params = new ArrayList<>();
                 if (!hook.refStatic)
@@ -460,7 +476,7 @@ public final class HookTransformer implements ClassFileTransformer {
             if (hook.refName == null)
                 continue;
             List<AbstractInsnNode> found = new ArrayList<>();
-            boolean field = hook.kind == Kind.BEFORE_FIELD;
+            boolean field = hook.atField();
             String refName = hook.rRefName;
             int seen = 0;
             for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
@@ -574,6 +590,14 @@ public final class HookTransformer implements ClassFileTransformer {
                         insns.insert(at, list);
                     }
                     count = refs.get(hook).size();
+                    break;
+                case MODIFY_FIELD:
+                    for (AbstractInsnNode at : refs.get(hook)) {
+                        if (at.getOpcode() != GETFIELD && at.getOpcode() != GETSTATIC)
+                            continue;
+                        insns.insert(at, call(hook));
+                        count++;
+                    }
                     break;
                 case REDIRECT:
                     for (AbstractInsnNode at : refs.get(hook))

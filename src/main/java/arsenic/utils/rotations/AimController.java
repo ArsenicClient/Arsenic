@@ -22,6 +22,28 @@ public class AimController {
         Heuristics
     }
 
+    /** The part of the hitbox to aim at. */
+    public enum AimPart {
+        /** Wherever is closest to the crosshair, so it settles on whatever part it reaches first. */
+        Nearest(0f, 1f),
+        Head(0.75f, 1f),
+        Body(0.4f, 0.75f);
+
+        /** The band of the hitbox it covers, from the feet (0) to the top (1). */
+        private final float bottom, top;
+
+        AimPart(float bottom, float top) {
+            this.bottom = bottom;
+            this.top = top;
+        }
+    }
+
+    /** How far inside the top and bottom of a chosen part the aim stays. The default margin would leave the head no room. */
+    private static final float PART_MARGIN = 0.1f;
+
+    private static final float DEFAULT_MARGIN = AimCore.Tuning.best().keepMarginV;
+
+    private AimPart part = AimPart.Nearest;
     private final AimCore core = new AimCore(AimCore.Tuning.best(), new Random());
 
     public float defaultPrediction() {
@@ -31,6 +53,11 @@ public class AimController {
     /** Rough share of the time Heuristics aim spends slipped off the hitbox, 0 to 1. */
     public void setMissChance(float chance) {
         core.missChance = chance;
+    }
+
+    public void setAimPart(AimPart part) {
+        this.part = part;
+        core.tun.keepMarginV = part == AimPart.Nearest ? DEFAULT_MARGIN : PART_MARGIN;
     }
 
     /** Pitch-band mode: hold aim pitch inside [lo, hi] degrees (positive looks down) and damp its movement there. */
@@ -111,10 +138,10 @@ public class AimController {
         if (e != null) {
             AxisAlignedBB box = e.getEntityBoundingBox();
             in.minX = box.minX;
-            in.minY = box.minY;
+            in.minY = box.minY + (box.maxY - box.minY) * part.bottom;
             in.minZ = box.minZ;
             in.maxX = box.maxX;
-            in.maxY = box.maxY;
+            in.maxY = box.minY + (box.maxY - box.minY) * part.top;
             in.maxZ = box.maxZ;
             in.targetDX = e.posX - e.lastTickPosX;
             in.targetDZ = e.posZ - e.lastTickPosZ;

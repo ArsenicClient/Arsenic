@@ -81,17 +81,19 @@ public class CommandManager {
         }
 
         if (args.length == 0) {
-            module.toggle();
-            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " is now " + (module.isEnabled() ? "§aenabled" : "§cdisabled"));
-        } else {
-            CommandUtils.PropMatch match = CommandUtils.matchProperty(module, args);
-            if (match == null)
-                PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " has no setting called '" + args[0] + "'");
-            else if (match.valueArgs.length == 0)
-                PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.displayName(match.property) + " is currently " + CommandUtils.describe(match.property));
-            else
-                PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.applyValue(match.property, match.valueArgs));
+            // only .toggle switches modules, so a typo or a bare name never turns one on
+            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " is " + (module.isEnabled() ? "§aenabled" : "§cdisabled")
+                    + "§r. Use .toggle " + name + " to switch it, or ." + name + " <setting> <value> to change a setting");
+            return true;
         }
+
+        CommandUtils.PropMatch match = CommandUtils.matchProperty(module, args);
+        if (match == null)
+            PlayerUtils.addWaterMarkedMessageToChat(module.getName() + " has no setting called '" + args[0] + "'");
+        else if (match.valueArgs.length == 0)
+            PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.displayName(match.property) + " is currently " + CommandUtils.describe(match.property));
+        else
+            PlayerUtils.addWaterMarkedMessageToChat(CommandUtils.applyValue(match.property, match.valueArgs));
 
         Arsenic.getArsenic().getConfigManager().saveConfig();
         return true;

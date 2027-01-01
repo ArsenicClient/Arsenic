@@ -1,5 +1,6 @@
 package arsenic.utils.render.shader;
 
+import arsenic.utils.render.GpuInfo;
 import arsenic.utils.render.RenderUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -16,11 +17,16 @@ import static org.lwjgl.opengl.GL11.GL_ONE;
 public class KawaseBloom {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
-    public static ShaderUtil kawaseDown = new ShaderUtil("kawaseDownBloom");
-    public static ShaderUtil kawaseUp = new ShaderUtil("kawaseUpBloom");
+    public static ShaderUtil kawaseDown = ShaderUtil.orNull("kawaseDownBloom");
+    public static ShaderUtil kawaseUp = ShaderUtil.orNull("kawaseUpBloom");
 
     public static Framebuffer framebuffer = ShaderUtil.clearedFramebuffer(new Framebuffer(1, 1, true));
 
+
+    /** Whether this driver could build the shaders. */
+    public static boolean available() {
+        return kawaseDown != null && kawaseUp != null;
+    }
 
     private static int currentIterations;
 
@@ -77,10 +83,10 @@ public class KawaseBloom {
         kawaseUp.setUniformf("offset", offset, offset);
         kawaseUp.setUniformi("inTexture", 0);
         kawaseUp.setUniformi("check", 1);
-        kawaseUp.setUniformi("textureToCheck", 16);
+        kawaseUp.setUniformi("textureToCheck", GpuInfo.maskUnit());
         kawaseUp.setUniformf("halfpixel", 1.0f / lastBuffer.framebufferWidth, 1.0f / lastBuffer.framebufferHeight);
         kawaseUp.setUniformf("iResolution", lastBuffer.framebufferWidth, lastBuffer.framebufferHeight);
-        RenderUtils.bindTextureOnUnit(16, framebufferTexture);
+        RenderUtils.bindTextureOnUnit(GpuInfo.maskUnit(), framebufferTexture);
         RenderUtils.bindTexture(framebufferList.get(1).framebufferTexture);
         ShaderUtil.drawQuads();
         kawaseUp.unload();

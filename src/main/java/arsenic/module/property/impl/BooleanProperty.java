@@ -4,6 +4,7 @@ import arsenic.gui.click.UITheme;
 import arsenic.gui.design.M3Components;
 import arsenic.main.Arsenic;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.timer.AnimationTimer;
 import arsenic.utils.timer.TickMode;
 import org.jetbrains.annotations.NotNull;
@@ -73,10 +74,7 @@ public class BooleanProperty extends SerializableProperty<Boolean> implements IR
                     return;
                 boolean on = !getValue();
                 setValue(on);
-                if (on)
-                    SoundUtils.chordEnable();
-                else
-                    SoundUtils.chordDisable();
+                SoundUtils.play(on ? UiSound.TOGGLE_ON : UiSound.TOGGLE_OFF);
                 Arsenic.getArsenic().getConfigManager().saveConfig();
             }
 

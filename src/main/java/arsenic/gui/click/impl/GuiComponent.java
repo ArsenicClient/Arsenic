@@ -7,12 +7,17 @@ import arsenic.gui.design.M3;
 import arsenic.gui.design.M3Components;
 import arsenic.gui.design.M3Icons;
 import arsenic.gui.themes.Theme;
+import arsenic.inject.Retina;
 import arsenic.main.Arsenic;
 import arsenic.module.ModuleCategory;
+import arsenic.runtime.hooks.RetinaScale;
 import arsenic.utils.interfaces.IAlwaysKeyboardInput;
 import arsenic.utils.java.MathUtils;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
+import arsenic.utils.minecraft.PlayerUtils;
 import arsenic.utils.render.DrawUtils;
+import arsenic.utils.render.GpuInfo;
 import arsenic.utils.render.PosInfo;
 import arsenic.utils.render.RenderInfo;
 import arsenic.utils.timer.AnimationTimer;
@@ -69,6 +74,9 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
     private final AnimationTimer opacityGrabTimer =
             new AnimationTimer(M3.DUR_FAST, () -> opacityDragging, TickMode.CUBIC);
     private float opacityTrackX1, opacityTrackX2, opacityTrackY = -1000;
+
+    /** The saved Retina setting, which the game follows from its next start. */
+    private boolean retina = Retina.isEnabled();
 
     private static final float BOTTOM_MARGIN = 28f;
 
@@ -192,6 +200,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
                 binding ? "Press a key" : keyName(GuiStyle.get().getClickGuiKey()),
                 true, () -> {
                     binding = true;
+                    SoundUtils.play(UiSound.BIND_ARM);
                     Arsenic.getArsenic().getClickGuiScreen().setAlwaysInputComponent(this);
                 });
         y = drawSwitch(ri, x, y, rowW, mx, my, "Custom font", "Inter text across menus and HUD",
@@ -199,6 +208,17 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
                     GuiStyle.get().setCustomFont(!GuiStyle.get().isCustomFont());
                     Arsenic.getArsenic().getConfigManager().saveConfig();
                 });
+        y = drawChoice(ri, x, y, rowW, mx, my, "Graphics", GpuInfo.describe(),
+                GuiStyle.get().getGraphics().label, false, () -> {
+                    GuiStyle.get().cycleGraphics();
+                    Arsenic.getArsenic().getConfigManager().saveConfig();
+                });
+        if (Retina.isMac())
+            y = drawSwitch(ri, x, y, rowW, mx, my, "Retina resolution", "Much sharper, lower FPS. Needs a restart",
+                    retina, () -> {
+                        PlayerUtils.addWaterMarkedMessageToChat(RetinaScale.set(!retina));
+                        retina = Retina.isEnabled();
+                    });
         y = drawSwitch(ri, x, y, rowW, mx, my, "Interface sounds", "Clicks, toggles and category cues",
                 GuiStyle.get().isSounds(), () -> {
                     GuiStyle.get().setSounds(!GuiStyle.get().isSounds());
@@ -219,7 +239,8 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
                 .getModuleByClass(arsenic.module.impl.visual.PostProcessing.class);
         if (postProcessing != null) {
             final arsenic.module.Module pp = postProcessing;
-            y = drawSwitch(ri, x, y, rowW, mx, my, "Blur and bloom", "Live backdrop blur and glow",
+            y = drawSwitch(ri, x, y, rowW, mx, my, "Blur and bloom",
+                    GpuInfo.allows(GpuInfo.Effect.HUD_BLUR) ? "Live backdrop blur and glow" : "Off at this Graphics setting",
                     pp.isEnabled(), () -> {
                         pp.setEnabled(!pp.isEnabled());
                         Arsenic.getArsenic().getConfigManager().saveConfig();
@@ -319,7 +340,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
    s.isCompactRows(), () -> { s.setCompactRows(!s.isCompactRows()); save(); });
      }
         }
-        y = drawSwitch(ri, x, y, rowW, mx, my, "World blur", "Blur the game behind the menu",
+        y = drawSwitch(ri, x, y, rowW, mx, my, "World blur", GpuInfo.allows(GpuInfo.Effect.WORLD_BLUR) ? "Blur the game behind the menu" : "Off at this Graphics setting",
          s.isWorldBlur(), () -> { s.setWorldBlur(!s.isWorldBlur()); save(); });
         y = drawChoice(ri, x, y, rowW, mx, my, "Wallpaper", "Built-in presets + your images",
          arsenic.gui.design.Wallpaper.label(), false, () -> { arsenic.gui.design.Wallpaper.cycle(); save(); });
@@ -513,7 +534,10 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
 
         M3Components.switchControl(x + rowW - 42, y + (h - 26) / 2f, 26, switchPct(label, on), hovered ? 1f : 0f);
 
-        hits.add(new Hit(x, y, x + rowW, y + h, toggle));
+        hits.add(new Hit(x, y, x + rowW, y + h, () -> {
+            SoundUtils.play(on ? UiSound.TOGGLE_OFF : UiSound.TOGGLE_ON);
+            toggle.run();
+        }));
         return y + h + 4;
     }
 
@@ -550,7 +574,7 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
     public boolean recieveInput(int key) {
         Arsenic.getArsenic().getClickGuiScreen().setAlwaysInputComponent(null);
         binding = false;
-        SoundUtils.chordKeybind();
+        SoundUtils.play(key == Keyboard.KEY_ESCAPE ? UiSound.POPUP_CLOSE : UiSound.BIND_SET);
         if (key != Keyboard.KEY_ESCAPE) {
             GuiStyle.get().setClickGuiKey(key);
             Arsenic.getArsenic().getConfigManager().saveConfig();
@@ -569,25 +593,27 @@ public class GuiComponent extends ModuleCategoryComponent implements IAlwaysKeyb
         if (mouseX >= scaleTrackX1 && mouseX <= scaleTrackX2
                 && mouseY >= scaleTrackY - 12 && mouseY <= scaleTrackY + 12) {
             scaleDragging = true;
-            SoundUtils.chordSlider();
+            SoundUtils.play(UiSound.CLICK);
             return;
         }
         if (mouseX >= hudScaleTrackX1 && mouseX <= hudScaleTrackX2
                 && mouseY >= hudScaleTrackY - 12 && mouseY <= hudScaleTrackY + 12) {
             hudScaleDragging = true;
-            SoundUtils.chordSlider();
+            SoundUtils.play(UiSound.CLICK);
             return;
         }
         if (mouseX >= opacityTrackX1 && mouseX <= opacityTrackX2
                 && mouseY >= opacityTrackY - 12 && mouseY <= opacityTrackY + 12) {
             opacityDragging = true;
-            SoundUtils.chordSlider();
+            SoundUtils.play(UiSound.CLICK);
             return;
         }
         for (Hit hit : hits) {
             if (hit.contains(mouseX, mouseY)) {
+                int sounds = SoundUtils.played();
                 hit.action.run();
-                SoundUtils.chordEnum();
+                if (SoundUtils.played() == sounds)
+                    SoundUtils.play(UiSound.SELECT);
                 return;
             }
         }

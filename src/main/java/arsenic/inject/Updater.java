@@ -36,36 +36,9 @@ public final class Updater {
     private Updater() {
     }
 
-    private static File settingsFile() {
-        return new File(System.getProperty("user.home"), BuildTiers.folderName() + File.separator + "updater.properties");
-    }
-
     /** Whether the injector updates itself on start. On unless the user switched it off in the window. */
     public static boolean isEnabled() {
-        File file = settingsFile();
-        if (!file.isFile())
-            return true;
-        try (InputStream in = Files.newInputStream(file.toPath())) {
-            java.util.Properties p = new java.util.Properties();
-            p.load(in);
-            return !"false".equals(p.getProperty("autoupdate"));
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
-    public static void setEnabled(boolean enabled) {
-        try {
-            File file = settingsFile();
-            file.getParentFile().mkdirs();
-            java.util.Properties p = new java.util.Properties();
-            p.setProperty("autoupdate", String.valueOf(enabled));
-            try (java.io.OutputStream out = Files.newOutputStream(file.toPath())) {
-                p.store(out, "Arsenic updater");
-            }
-        } catch (Exception e) {
-            log("could not save the setting: " + e);
-        }
+        return LauncherSettings.isOn(LauncherSettings.AUTO_UPDATE);
     }
 
     /**

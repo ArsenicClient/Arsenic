@@ -35,9 +35,6 @@ public class ModuleManager {
         Reflections reflections = new Reflections("arsenic.module");
         reflections.get(SubTypes.of(Module.class).asClass()).forEach(module -> addModule((Class<? extends Module>) module));
 
-        if (System.getProperty("os.name").toLowerCase().contains("mac"))
-            modules.remove(PostProcessing.class);
-
         Arsenic.getInstance().getAddonManager().installDefaults();
         Arsenic.getInstance().getAddonManager().load(this);
 

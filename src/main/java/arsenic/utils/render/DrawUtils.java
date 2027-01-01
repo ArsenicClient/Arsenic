@@ -14,16 +14,16 @@ import static org.lwjgl.opengl.GL11.*;
 
 public class DrawUtils extends UtilityClass {
 
-    public static ShaderUtil roundedShader = new ShaderUtil("roundedRect");
-    private static final ShaderUtil roundedGradientShader = new ShaderUtil("roundedRectGradient");
-    private static final ShaderUtil shadowShader = new ShaderUtil("roundedRectShadow");
-    private static final ShaderUtil glassShader = new ShaderUtil("liquidGlass");
-    private static final ShaderUtil outlineShader = new ShaderUtil("roundRectOutline");
+    public static ShaderUtil roundedShader = ShaderUtil.orNull("roundedRect");
+    private static final ShaderUtil roundedGradientShader = ShaderUtil.orNull("roundedRectGradient");
+    private static final ShaderUtil shadowShader = ShaderUtil.orNull("roundedRectShadow");
+    private static final ShaderUtil glassShader = ShaderUtil.orNull("liquidGlass");
+    private static final ShaderUtil outlineShader = ShaderUtil.orNull("roundRectOutline");
     // main's shaders, for everything drawn outside the ClickGUI (HUD, menus, notifications): there a
     // corner radius is in screen pixels and outlines are vertex-drawn, exactly as before the redesign
-    private static final ShaderUtil legacyRoundedShader = new ShaderUtil("roundedRectLegacy");
-    private static final ShaderUtil legacyGradientShader = new ShaderUtil("roundedRectGradientLegacy");
-    private static final ShaderUtil legacyGlassShader = new ShaderUtil("liquidGlassLegacy");
+    private static final ShaderUtil legacyRoundedShader = ShaderUtil.orNull("roundedRectLegacy");
+    private static final ShaderUtil legacyGradientShader = ShaderUtil.orNull("roundedRectGradientLegacy");
+    private static final ShaderUtil legacyGlassShader = ShaderUtil.orNull("liquidGlassLegacy");
 
     /**
      * The redesigned SDF shapes (radius in GUI units) are for the ClickGUI's fixed canvas only;
@@ -31,6 +31,18 @@ public class DrawUtils extends UtilityClass {
      */
     private static boolean legacy() {
         return false;
+    }
+
+    // Without a shader the same shapes are drawn from plain geometry: no smooth edges and no soft shadows, but a
+    // readable GUI on drivers that can't build it.
+    private static final boolean[] ALL_CORNERS = {true, true, true, true};
+
+    private static void plainRoundedRect(float x, float y, float width, float height, float radius, int color) {
+        if (width <= 0f || height <= 0f || (color >>> 24) == 0)
+            return;
+        float r = Math.max(0f, Math.min(radius, Math.min(width, height) / 2f));
+        // drawCustom works in half units
+        drawRoundedRect(x, y, x + width, y + height, r * 2f, color, ALL_CORNERS);
     }
 
     public static float overrideScaleFactor = -1f;
@@ -136,8 +148,9 @@ public class DrawUtils extends UtilityClass {
     }
 
     public static void drawRoundedOutline(float x, float y, float x1, float y1, final float radius, final float borderSize, final int color) {
-        if (legacy()) {
-            drawRoundedOutline(x, y, x1, y1, radius, borderSize, color, new boolean[]{true, true, true, true});
+        if (legacy() || outlineShader == null) {
+            float r = Math.max(0f, Math.min(radius, Math.min(x1 - x, y1 - y) / 2f));
+            drawRoundedOutline(x, y, x1, y1, r * 2f, Math.max(1f, borderSize * scaleFactor()), color, ALL_CORNERS);
             return;
         }
         if (x1 <= x || y1 <= y || borderSize <= 0f)
@@ -189,7 +202,7 @@ public class DrawUtils extends UtilityClass {
     }
 
     public static void drawBlurredShadow(float x1, float y1, float x2, float y2, float radius, float spread, int alpha, float dropY) {
-        if (alpha <= 0 || spread <= 0f)
+        if (alpha <= 0 || spread <= 0f || shadowShader == null)
             return;
         float sf = overrideScaleFactor > 0 ? overrideScaleFactor : new ScaledResolution(mc).getScaleFactor();
         float w = x2 - x1, h = y2 - y1;
@@ -224,6 +237,10 @@ public class DrawUtils extends UtilityClass {
         if (strength <= 0f)
             return;
         float width = x1 - x, height = y1 - y;
+        if (glassShader == null) {
+            plainRoundedRect(x, y, width, height, radius, filmColor);
+            return;
+        }
         Color film = new Color((filmColor >> 16) & 0xFF, (filmColor >> 8) & 0xFF, filmColor & 0xFF, (filmColor >> 24) & 0xFF);
         float rr = ((rimColor >> 16) & 0xFF) / 255f;
         float rg = ((rimColor >> 8) & 0xFF) / 255f;
@@ -254,6 +271,10 @@ public class DrawUtils extends UtilityClass {
     }
 
     public static void drawShaderRect(float x, float y, float width, float height, float radius, int c) {
+        if (roundedShader == null) {
+            plainRoundedRect(x, y, width, height, radius, c);
+            return;
+        }
         Color color = new Color((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, (c >> 24) & 0xFF);
         RenderUtils.resetColor();
         RenderUtils.startBlend();
@@ -280,7 +301,16 @@ public class DrawUtils extends UtilityClass {
         RenderUtils.endBlend();
     }
 
+    private static int mix(Color a, Color b) {
+        return new Color((a.getRed() + b.getRed()) / 2, (a.getGreen() + b.getGreen()) / 2,
+                (a.getBlue() + b.getBlue()) / 2, (a.getAlpha() + b.getAlpha()) / 2).getRGB();
+    }
+
     public static void drawGradientRound(float x, float y, float width, float height, float radius, Color bottomLeft, Color topLeft, Color bottomRight, Color topRight) {
+        if (roundedGradientShader == null) {
+            drawVerticalGradient(x, y, x + width, y + height, mix(topLeft, topRight), mix(bottomLeft, bottomRight));
+            return;
+        }
         RenderUtils.setAlphaLimit(0);
         RenderUtils.resetColor();
         RenderUtils.startBlend();
@@ -368,6 +398,9 @@ public class DrawUtils extends UtilityClass {
         glDisable(GL_LINE_SMOOTH);
         glScalef(2f, 2f, 2f);
         glPopAttrib();
+        // that went behind GlStateManager's back; without this its next enableBlend would do nothing
+        GlStateManager.disableBlend();
+        GlStateManager.enableTexture2D();
         RenderUtils.resetColor();
     }
 

@@ -20,6 +20,14 @@ Configs, addons, themes and everything else Arsenic saves live in one `Arsenic` 
 An `Arsenic` folder left in a game folder by an older version is copied there the first time.
   
 
+## Launch count
+
+Each start adds 1 to a daily total, so we know how much Arsenic is used. It sends the client's version, its edition and
+whether the game is Lunar, Forge or vanilla, and nothing about you: no name, UUID or ID. The server sees an IP address, as
+any website does, but never reads or stores it, so launches cannot be linked to each other. It is on by default; switch it off with **Count launches** on the launcher's Settings
+screen (the sliders icon at the top). The server's code is in
+[`tools/launch-counter`](tools/launch-counter).
+
 ## Addons (make your own with AI)
 
 Addons are plain `.java` modules in `~/Arsenic/addons/` (`C:\Users\<name>\Arsenic\addons` on Windows). They are compiled when the client starts, or when

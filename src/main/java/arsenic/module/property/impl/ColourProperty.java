@@ -240,19 +240,21 @@ public class ColourProperty extends SerializableProperty<Integer> {
                 if (mouseY <= y2) {
                     if (mouseButton == 1) {
                         setMode(cMode.values()[(mode.ordinal() + 1) % cMode.values().length]);
+                        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.SELECT);
                     } else if (mouseButton == 0) {
                         open = !open;
-                        arsenic.utils.java.SoundUtils.chordOpen();
+                        arsenic.utils.java.SoundUtils.play(open ? arsenic.utils.java.UiSound.POPUP_OPEN : arsenic.utils.java.UiSound.POPUP_CLOSE);
                     }
                     return;
                 }
                 if (!open || mouseButton != 0)
                     return;
-                arsenic.utils.java.SoundUtils.cmajStep();
                 if (MathUtils.inside(mouseX, mouseY, customX1, chipY1, customX2, chipY2)) {
                     setMode(cMode.CUSTOM);
+                    arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.SELECT);
                 } else if (MathUtils.inside(mouseX, mouseY, themeX1, chipY1, themeX2, chipY2)) {
                     setMode(cMode.THEME);
+                    arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.SELECT);
                 } else if (mode == cMode.CUSTOM) {
                     if (MathUtils.inside(mouseX, mouseY, svX1, svY1, svX2, svY2))
                         dragging = SV;
@@ -260,8 +262,10 @@ public class ColourProperty extends SerializableProperty<Integer> {
                         dragging = HUE;
                     else if (MathUtils.inside(mouseX, mouseY, svX1, alphaY1 - 2f, svX2, alphaY2 + 2f))
                         dragging = ALPHA;
-                    if (dragging != NONE)
+                    if (dragging != NONE) {
+                        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.CLICK);
                         applyFromMouse(mouseX, mouseY);
+                    }
                 }
             }
 

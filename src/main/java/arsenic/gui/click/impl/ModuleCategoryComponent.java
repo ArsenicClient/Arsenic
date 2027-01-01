@@ -130,7 +130,7 @@ refreshListing();
 
     @Override
     protected void playClickSound() {
-        arsenic.utils.java.SoundUtils.chordCategory();
+        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.CATEGORY);
     }
 
     public void clickChildren(int mouseX, int mouseY, int mouseButton) {

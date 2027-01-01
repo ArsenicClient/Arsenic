@@ -7,10 +7,12 @@ import arsenic.module.Module;
 import arsenic.utils.font.FontRendererExtension;
 import arsenic.utils.java.MathUtils;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,13 +21,18 @@ import java.util.List;
 
 public class HudEditorScreen extends GuiScreen {
 
-    private static final int SNAP_DISTANCE = 5;
-    private static final int GRID = 0;
+    private static final int SNAP_DISTANCE = 4;
+    /** How quickly an element catches up with the cursor: about two thirds of the way in this many milliseconds. */
+    private static final float GLIDE_MS = 28f;
 
     private final List<Element> elements = new ArrayList<>();
     private Element dragging;
     /** Where the cursor grabbed the element, in HUD units. */
     private float dragGrabX, dragGrabY;
+    /** The element that is gliding to (goalX, goalY): the dragged one, or the last one after it was let go. */
+    private Element moving;
+    private float goalX, goalY;
+    private long lastFrame = System.nanoTime();
     private ScaledResolution sr;
 
     private final List<Float> activeGuidesX = new ArrayList<>();
@@ -49,15 +56,17 @@ public class HudEditorScreen extends GuiScreen {
         int height() { return h.height; }
 
         float x1(ScaledResolution sr) {
-            return h.rightAnchored ? HudStyle.hudWidth(sr) + h.x - h.width : h.x;
+            return h.rightAnchored ? HudStyle.hudWidth(sr) + h.drawX() - h.width : h.drawX();
         }
 
-        float y1() { return h.y; }
+        float y1() { return h.drawY(); }
 
         void moveTo(ScaledResolution sr, float x, float y) {
-            h.x = Math.round(h.rightAnchored ? x + h.width - HudStyle.hudWidth(sr) : x);
-            h.y = Math.round(y);
+            h.moveTo(h.rightAnchored ? x + h.width - HudStyle.hudWidth(sr) : x, y);
         }
+
+        /** Onto the whole units that get saved. */
+        void finish() { h.moveTo(h.x, h.y); }
     }
 
     @Override
@@ -115,11 +124,14 @@ public class HudEditorScreen extends GuiScreen {
 
         HudStyle.resetGl();
         super.drawScreen(mouseX, mouseY, partialTicks);
+        // the HUD itself was drawn before this screen, so moving now keeps the boxes on their elements
+        updateDrag();
+        arsenic.runtime.hooks.OverlayGuard.capture();
     }
 
     private void drawHeader(FontRendererExtension<?> bodyFr, FontRendererExtension<?> labelFr) {
         String title = "HUD Editor";
-        String hint = "Drag elements to align  ·  Esc to save";
+        String hint = "Drag to move  ·  Hold Shift to not snap  ·  Esc to save";
         float padX = 12f;
         float w = HudStyle.snap(Math.max(labelFr.getWidth(title) + 20f, bodyFr.getWidth(hint)) + padX * 2f);
         float h = 34f;
@@ -265,19 +277,21 @@ public class HudEditorScreen extends GuiScreen {
             return;
 
         if (inside(mouseX, mouseY, backX1, backY1, backX2, backY2)) {
-            SoundUtils.chordOpen();
+            settle();
             Arsenic.getArsenic().getConfigManager().saveConfig();
             mc.displayGuiScreen(Arsenic.getArsenic().getClickGuiScreen());
             return;
         }
         if (inside(mouseX, mouseY, saveX1, saveY1, saveX2, saveY2)) {
-            SoundUtils.chordOpen();
+            SoundUtils.play(UiSound.COMMIT);
+            settle();
             Arsenic.getArsenic().getConfigManager().saveConfig();
             mc.displayGuiScreen(null);
             return;
         }
         if (inside(mouseX, mouseY, resetX1, resetY1, resetX2, resetY2)) {
-            SoundUtils.chordEnum();
+            SoundUtils.play(UiSound.RESET);
+            dragging = moving = null;
             elements.forEach(e -> e.h.reset());
             return;
         }
@@ -288,40 +302,79 @@ public class HudEditorScreen extends GuiScreen {
             Element e = elements.get(i);
             float x1 = e.x1(sr), y1 = e.y1();
             if (inside(hmx, hmy, x1, y1, x1 + e.width(), y1 + e.height())) {
-                dragging = e;
-                dragGrabX = hmx - x1;
-                dragGrabY = hmy - y1;
+                settle();
+                dragging = moving = e;
+                goalX = x1;
+                goalY = y1;
+                dragGrabX = hudX(Mouse.getEventX()) - x1;
+                dragGrabY = hudY(Mouse.getEventY()) - y1;
                 return;
             }
         }
     }
 
-    @Override
-    protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-        super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-        if (dragging == null || clickedMouseButton != 0)
+    /**
+     * Moves the dragged element to the cursor, and lets a released one settle. Runs every frame with the mouse's real
+     * position: Minecraft only handles mouse events 20 times a second, in whole GUI units.
+     */
+    private void updateDrag() {
+        long now = System.nanoTime();
+        float ms = MathUtils.clamp((now - lastFrame) / 1_000_000f, 0f, 100f);
+        lastFrame = now;
+        if (moving == null)
             return;
 
-        float scale = HudStyle.hudScale();
-        float targetX = mouseX / scale - dragGrabX;
-        float targetY = mouseY / scale - dragGrabY;
-
-        activeGuidesX.clear();
-        activeGuidesY.clear();
-
-        targetX = snapAxis(targetX, dragging.width(), candidateXs(dragging), activeGuidesX);
-        targetY = snapAxis(targetY, dragging.height(), candidateYs(dragging), activeGuidesY);
-
-        if (GRID > 1) {
-            targetX = Math.round(targetX / GRID) * (float) GRID;
-            targetY = Math.round(targetY / GRID) * (float) GRID;
+        // a release is only handled at the next game tick; until then the element stays where it was let go
+        if (dragging != null && Mouse.isButtonDown(0)) {
+            activeGuidesX.clear();
+            activeGuidesY.clear();
+            goalX = hudX(Mouse.getX()) - dragGrabX;
+            goalY = hudY(Mouse.getY()) - dragGrabY;
+            if (!isShiftKeyDown()) {
+                goalX = snapAxis(goalX, moving.width(), candidateXs(moving), activeGuidesX);
+                goalY = snapAxis(goalY, moving.height(), candidateYs(moving), activeGuidesY);
+            }
+            goalX = Math.max(-moving.width() + 12, Math.min(HudStyle.hudWidth(sr) - 12, goalX));
+            goalY = MathUtils.clamp(goalY, 0, HudStyle.hudHeight(sr) - 12);
         }
 
-        float hudW = HudStyle.hudWidth(sr), hudH = HudStyle.hudHeight(sr);
-        targetX = Math.max(-dragging.width() + 12, Math.min(hudW - 12, targetX));
-        targetY = MathUtils.clamp(targetY, 0, hudH - 12);
+        // the same glide at any frame rate; it also turns the jump onto a guide into a movement
+        float step = 1f - (float) Math.exp(-ms / GLIDE_MS);
+        float x = moving.x1(sr), y = moving.y1();
+        float dx = goalX - x, dy = goalY - y;
+        if (Math.abs(dx) < 0.05f && Math.abs(dy) < 0.05f) {
+            moving.moveTo(sr, goalX, goalY);
+            if (dragging == null) {
+                moving.finish();
+                moving = null;
+            }
+        } else {
+            moving.moveTo(sr, x + dx * step, y + dy * step);
+        }
+    }
 
-        dragging.moveTo(sr, targetX, targetY);
+    /** A mouse position in window pixels, in HUD units. */
+    private float hudX(int mousePixelX) {
+        return mousePixelX * (float) width / mc.displayWidth / HudStyle.hudScale();
+    }
+
+    private float hudY(int mousePixelY) {
+        return (mc.displayHeight - mousePixelY) * (float) height / mc.displayHeight / HudStyle.hudScale();
+    }
+
+    /** Ends the glide at once. */
+    private void settle() {
+        if (moving != null) {
+            moving.moveTo(sr, goalX, goalY);
+            moving.finish();
+        }
+        dragging = moving = null;
+    }
+
+    @Override
+    public void onGuiClosed() {
+        settle();
+        super.onGuiClosed();
     }
 
     private float snapAxis(float start, float size, List<Float> candidates, List<Float> guidesOut) {
@@ -392,6 +445,7 @@ public class HudEditorScreen extends GuiScreen {
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == Keyboard.KEY_ESCAPE) {
+            settle();
             Arsenic.getArsenic().getConfigManager().saveConfig();
             mc.displayGuiScreen(null);
             return;

@@ -4,6 +4,7 @@ import static arsenic.gui.design.PixelArt.PAL;
 import static arsenic.gui.design.PixelArt.rect;
 
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -241,12 +242,12 @@ public final class DistilleryScene {
                 b.corkUp = 0f;
                 b.corkV = 14f;
             }
-            SoundUtils.chordEnum();
+            SoundUtils.play(UiSound.LAB_CORK);
             return true;
         }
         if (in(HIT_BURNER, sx, sy)) {
             roar = 4f;
-            SoundUtils.chordEnable();
+            SoundUtils.play(UiSound.LAB_BURNER);
             return true;
         }
         if (in(HIT_FLASK, sx, sy)) {
@@ -255,12 +256,12 @@ public final class DistilleryScene {
                 spawn(BUBBLES, 6 + RNG.nextInt(7), FLASK_BOTTOM - RNG.nextInt(3), 0, -(4f + RNG.nextFloat() * 3f), 0);
             for (int i = 0; i < 5; i++)
                 spawn(SPLASH, FLASK_NECK_X, FLASK_NECK_TOP, (RNG.nextFloat() - 0.5f) * 10f, -(10f + RNG.nextFloat() * 8f), 1);
-            SoundUtils.chordOpen();
+            SoundUtils.play(UiSound.LAB_BOIL);
             return true;
         }
         if (in(HIT_CONDENSER, sx, sy)) {
             rush = 3f;
-            SoundUtils.chordSlider();
+            SoundUtils.play(UiSound.LAB_CONDENSE);
             return true;
         }
         if (in(HIT_BEAKER, sx, sy)) {
@@ -269,7 +270,7 @@ public final class DistilleryScene {
             for (int i = 0; i < 4; i++)
                 spawn(SPLASH, BEAKER_X1 + RNG.nextInt(BEAKER_X2 - BEAKER_X1 + 1), BEAKER_BOTTOM + 1 - level,
                         (RNG.nextFloat() - 0.5f) * 6f, -(5f + RNG.nextFloat() * 4f), 0);
-            SoundUtils.chordDisable();
+            SoundUtils.play(UiSound.LAB_DRAIN);
             return true;
         }
         return false;

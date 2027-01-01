@@ -215,32 +215,32 @@ public class HUD extends Module {
     private void drawHudBlurMasks(ScaledResolution sr) {
         if (surfaceAlpha() <= 4)
             return;
-        DrawUtils.drawRoundedRect(watermark.x, watermark.y, watermark.x + watermark.width, watermark.y + watermark.height,
+        DrawUtils.drawRoundedRect(watermark.drawX(), watermark.drawY(), watermark.drawX() + watermark.width, watermark.drawY() + watermark.height,
                 HudStyle.RADIUS_COMPACT, 0xFFFFFFFF);
         if (showCoords.getValue() && mc.thePlayer != null) {
-            DrawUtils.drawRoundedRect(coords.x, coords.y, coords.x + coords.width, coords.y + coords.height,
+            DrawUtils.drawRoundedRect(coords.drawX(), coords.drawY(), coords.drawX() + coords.width, coords.drawY() + coords.height,
                     HudStyle.RADIUS_COMPACT, 0xFFFFFFFF);
         }
         if (showKeybinds.getValue() && keybinds.width > 0 && keybinds.height > 0) {
             boolean hasBinds = Arsenic.getArsenic().getModuleManager().getModules().stream().anyMatch(m -> m.getKeybind() != 0);
             if (hasBinds || mc.currentScreen instanceof HudEditorScreen) {
-                DrawUtils.drawRoundedRect(keybinds.x, keybinds.y, keybinds.x + keybinds.width, keybinds.y + keybinds.height,
+                DrawUtils.drawRoundedRect(keybinds.drawX(), keybinds.drawY(), keybinds.drawX() + keybinds.width, keybinds.drawY() + keybinds.height,
                         HudStyle.RADIUS_CARD, 0xFFFFFFFF);
             }
         }
         if (showPing.getValue()) {
-            DrawUtils.drawRoundedRect(pingElement.x, pingElement.y, pingElement.x + pingElement.width, pingElement.y + pingElement.height,
+            DrawUtils.drawRoundedRect(pingElement.drawX(), pingElement.drawY(), pingElement.drawX() + pingElement.width, pingElement.drawY() + pingElement.height,
                     HudStyle.RADIUS_COMPACT, 0xFFFFFFFF);
         }
         if (showPotions.getValue() && mc.thePlayer != null
                 && (!mc.thePlayer.getActivePotionEffects().isEmpty() || mc.currentScreen instanceof HudEditorScreen)) {
-            DrawUtils.drawRoundedRect(potions.x, potions.y, potions.x + potions.width, potions.y + potions.height,
+            DrawUtils.drawRoundedRect(potions.drawX(), potions.drawY(), potions.drawX() + potions.width, potions.drawY() + potions.height,
                     HudStyle.RADIUS_CARD, 0xFFFFFFFF);
         }
         if (showKeystrokes.getValue()) {
             float k = 20f, gap = 2f;
-            float x0 = HudStyle.snap(keystrokes.x);
-            float y0 = HudStyle.snap(keystrokes.y);
+            float x0 = HudStyle.snap(keystrokes.drawX());
+            float y0 = HudStyle.snap(keystrokes.drawY());
             DrawUtils.drawRoundedRect(x0 + k + gap, y0, x0 + k * 2f + gap, y0 + k, 5.5f, 0xFFFFFFFF);
             float row2 = y0 + k + gap;
             DrawUtils.drawRoundedRect(x0, row2, x0 + k, row2 + k, 5.5f, 0xFFFFFFFF);
@@ -258,8 +258,8 @@ public class HUD extends Module {
             DrawUtils.drawRoundedRect(x0, row5, x0 + rowW, row5 + spaceH, 4.5f, 0xFFFFFFFF);
         }
         if (showScoreboard.getValue() && sidebarObjective() != null) {
-            float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.x - scoreboard.width);
-            float y1 = HudStyle.snap(scoreboard.y);
+            float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.drawX() - scoreboard.width);
+            float y1 = HudStyle.snap(scoreboard.drawY());
             DrawUtils.drawRoundedRect(x1, y1, x1 + scoreboard.width, y1 + scoreboard.height,
                     HudStyle.RADIUS_CARD, 0xFFFFFFFF);
         }
@@ -332,8 +332,8 @@ public class HUD extends Module {
 
         FontRendererExtension<?> labelFr = HudStyle.label();
         ArrayListBackground bg = arraylistBackground.getValue();
-        float rightAnchor = HudStyle.snap(HudStyle.hudWidth(sr) + arrayList.x);
-        float topAnchor = HudStyle.snap(arrayList.y);
+        float rightAnchor = HudStyle.snap(HudStyle.hudWidth(sr) + arrayList.drawX());
+        float topAnchor = HudStyle.snap(arrayList.drawY());
         int baseAlpha = surfaceAlpha();
 
         float maxRowW = 64f;
@@ -433,8 +433,8 @@ public class HUD extends Module {
         float chipW = suffix == null ? 0f : HudStyle.snap(fr.getWidth(suffix) + chipPadX * 2f);
         float w = HudStyle.snap(padX + 4.5f + titleW + (suffix == null ? padX : 5.5f + chipW + 3f));
 
-        float x = HudStyle.snap(watermark.x);
-        float y = HudStyle.snap(watermark.y);
+        float x = HudStyle.snap(watermark.drawX());
+        float y = HudStyle.snap(watermark.drawY());
         float cy = y + h / 2f;
         watermark.width = (int) Math.ceil(w);
         watermark.height = (int) Math.ceil(h);
@@ -476,8 +476,8 @@ public class HUD extends Module {
         float contentW = (xLabelW + subGap + sxW) + gap + (yLabelW + subGap + syW) + gap + (zLabelW + subGap + szW);
         float w = HudStyle.snap(padX * 2f + contentW);
 
-        float x = HudStyle.snap(coords.x);
-        float y = HudStyle.snap(coords.y);
+        float x = HudStyle.snap(coords.drawX());
+        float y = HudStyle.snap(coords.drawY());
         float cy = y + h / 2f;
         coords.width = (int) Math.ceil(w);
         coords.height = (int) Math.ceil(h);
@@ -518,8 +518,8 @@ public class HUD extends Module {
             float sampleW = 7.5f + fr.getWidth("KillAura") + 10f + labelFr.getWidth("R") + 9f;
             float w = HudStyle.snap(sampleW + padX * 2f);
             float h = HudStyle.snap(rowH + padY * 2f);
-            float x = HudStyle.snap(keybinds.x);
-            float y = HudStyle.snap(keybinds.y);
+            float x = HudStyle.snap(keybinds.drawX());
+            float y = HudStyle.snap(keybinds.drawY());
             keybinds.width = (int) Math.ceil(w);
             keybinds.height = (int) Math.ceil(h);
             HudStyle.card(x, y, x + w, y + h, HudStyle.RADIUS_CARD, surfaceAlpha());
@@ -541,8 +541,8 @@ public class HUD extends Module {
 
         float w = HudStyle.snap(maxRowW + padX * 2f);
         float h = HudStyle.snap(binds.size() * rowH + padY * 2f);
-        float x = HudStyle.snap(keybinds.x);
-        float y = HudStyle.snap(keybinds.y);
+        float x = HudStyle.snap(keybinds.drawX());
+        float y = HudStyle.snap(keybinds.drawY());
         keybinds.width = (int) Math.ceil(w);
         keybinds.height = (int) Math.ceil(h);
 
@@ -595,8 +595,8 @@ public class HUD extends Module {
         float valW = labelFr.getWidth(value);
         float w = HudStyle.snap(padX + 6.5f + valW + padX);
 
-        float x = HudStyle.snap(pingElement.x);
-        float y = HudStyle.snap(pingElement.y);
+        float x = HudStyle.snap(pingElement.drawX());
+        float y = HudStyle.snap(pingElement.drawY());
         float cy = y + h / 2f;
         pingElement.width = (int) Math.ceil(w);
         pingElement.height = (int) Math.ceil(h);
@@ -614,8 +614,8 @@ public class HUD extends Module {
             potions.width = 96;
             potions.height = 18;
             if (mc.currentScreen instanceof HudEditorScreen) {
-                float x = HudStyle.snap(potions.x);
-                float y = HudStyle.snap(potions.y);
+                float x = HudStyle.snap(potions.drawX());
+                float y = HudStyle.snap(potions.drawY());
                 float cy = y + 9f;
                 HudStyle.card(x, y, x + 96f, y + 18f, HudStyle.RADIUS_COMPACT, surfaceAlpha());
                 fr.drawString("Potions", x + 48f, cy, M3.onSurfaceVariant(), fr.CENTREX, fr.CENTREY);
@@ -645,8 +645,8 @@ public class HUD extends Module {
 
         float w = HudStyle.snap(maxContentW + pad * 2f);
         float h = HudStyle.snap(rows.size() * rowH + pad * 2f - 2f);
-        float x = HudStyle.snap(potions.x);
-        float y = HudStyle.snap(potions.y);
+        float x = HudStyle.snap(potions.drawX());
+        float y = HudStyle.snap(potions.drawY());
         potions.width = (int) Math.ceil(w);
         potions.height = (int) Math.ceil(h);
 
@@ -693,8 +693,8 @@ public class HUD extends Module {
         float dt = keystrokeClock.tick();
         FontRendererExtension<?> labelFr = HudStyle.label();
         float k = 20f, gap = 2f;
-        float x0 = HudStyle.snap(keystrokes.x);
-        float y0 = HudStyle.snap(keystrokes.y);
+        float x0 = HudStyle.snap(keystrokes.drawX());
+        float y0 = HudStyle.snap(keystrokes.drawY());
 
         boolean wDown = mc.gameSettings.keyBindForward.isKeyDown();
         boolean aDown = mc.gameSettings.keyBindLeft.isKeyDown();
@@ -830,8 +830,8 @@ public class HUD extends Module {
         scoreboard.width = (int) Math.ceil(w);
         scoreboard.height = (int) Math.ceil(h);
 
-        float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.x - scoreboard.width);
-        float y1 = HudStyle.snap(scoreboard.y);
+        float x1 = HudStyle.snap(HudStyle.hudWidth(sr) + scoreboard.drawX() - scoreboard.width);
+        float y1 = HudStyle.snap(scoreboard.drawY());
         HudStyle.card(x1, y1, x1 + w, y1 + h, HudStyle.RADIUS_CARD, surfaceAlpha());
 
         float headerCy = y1 + titleH / 2f;

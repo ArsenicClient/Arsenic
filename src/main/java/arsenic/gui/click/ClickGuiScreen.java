@@ -121,6 +121,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
             return;
         }
         closing = true;
+        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.MENU_CLOSE);
         closeStartTime = System.currentTimeMillis();
         setAlwaysInputComponent(null);
         setAlwaysClickedComponent(null);
@@ -194,11 +195,19 @@ public class ClickGuiScreen extends CustomGuiScreen {
         closing = false;
         RenderUtils.captureCoverage = false;
         Hover.reset();
+        // this also runs when the window or the GUI scale changes
+        if (!shown && !rescaling)
+            arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.MENU_OPEN);
+        shown = true;
     }
+
+    private boolean shown, rescaling;
 
     /** Re-inits the current screen so a canvas scale change relays out immediately. */
     public void reapplyScale() {
+        rescaling = true;
         net.minecraft.client.Minecraft.getMinecraft().displayGuiScreen(this);
+        rescaling = false;
     }
 
     private float winX1, winY1, winX2, winY2;
@@ -750,7 +759,6 @@ public class ClickGuiScreen extends CustomGuiScreen {
         // a bind being picked takes the middle and side mouse buttons, wherever they are pressed
         if (alwaysKeyboardInput != null && alwaysKeyboardInput.acceptsMouseButtons()
                 && arsenic.utils.java.BindUtils.isBindableButton(mouseButton)) {
-            arsenic.utils.java.SoundUtils.tick();
             alwaysKeyboardInput.recieveInput(arsenic.utils.java.BindUtils.mouseKey(mouseButton));
             return;
         }
@@ -765,17 +773,17 @@ public class ClickGuiScreen extends CustomGuiScreen {
                 && arsenic.gui.design.DistilleryScene.click(mouseX, mouseY))
             return;
         if (addonMode && mouseButton == 0 && MathUtils.inside(mouseX, mouseY, reloadBtnX1, reloadBtnY1, reloadBtnX2, reloadBtnY2)) {
-            arsenic.utils.java.SoundUtils.chordOpen();
+            arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.COMMIT);
             Arsenic.getArsenic().getAddonManager().reload();
             return;
         }
         if (mouseButton == 0 && MathUtils.inside(mouseX, mouseY, addonBtnX1, addonBtnY1, addonBtnX2, addonBtnY2)) {
-            arsenic.utils.java.SoundUtils.chordOpen();
+            arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.CATEGORY);
             setAddonMode(!addonMode);
             return;
         }
         if (mouseButton == 0 && MathUtils.inside(mouseX, mouseY, hudBtnX1, hudBtnY1, hudBtnX2, hudBtnY2)) {
-            arsenic.utils.java.SoundUtils.chordOpen();
+            arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.POPUP_OPEN);
             mc.displayGuiScreen(new arsenic.gui.hud.HudEditorScreen());
             return;
         }
@@ -785,7 +793,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
                     return;
                 GuiStyle.get().toggleTier(TIER_TOGGLES[i]);
                 Arsenic.getArsenic().getConfigManager().saveConfig();
-                arsenic.utils.java.SoundUtils.chordEnum();
+                arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.SELECT);
                 return;
             }
         }
@@ -961,7 +969,16 @@ public class ClickGuiScreen extends CustomGuiScreen {
                 mc.displayGuiScreen(null);
             return;
         }
-        arsenic.utils.java.SoundUtils.tick();
+        boolean typing = alwaysKeyboardInput != null || isSearchActive() || GuiStyle.columns();
+        int sounds = arsenic.utils.java.SoundUtils.played();
+        handleKey(typedChar, keyCode);
+        // arrows and the like are above 0xF700 on macOS
+        boolean text = typedChar >= ' ' && typedChar < 0xF700 || keyCode == org.lwjgl.input.Keyboard.KEY_BACK;
+        if (typing && text && arsenic.utils.java.SoundUtils.played() == sounds)
+            arsenic.utils.java.SoundUtils.tick();
+    }
+
+    private void handleKey(char typedChar, int keyCode) throws IOException {
         if(alwaysKeyboardInput != null) {
             alwaysKeyboardInput.recieveInput(keyCode);
             return;
@@ -983,6 +1000,7 @@ public class ClickGuiScreen extends CustomGuiScreen {
     @Override
     public void onGuiClosed() {
         super.onGuiClosed();
+        shown = false;
         setAlwaysInputComponent(null);
         Arsenic.getArsenic().getConfigManager().saveConfig();
     }

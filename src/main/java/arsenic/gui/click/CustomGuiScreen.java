@@ -61,6 +61,7 @@ public class CustomGuiScreen extends GuiScreen {
 
             rescaleMC();
             super.drawScreen(mouseX, mouseY, partialTicks);
+            arsenic.runtime.hooks.OverlayGuard.capture();
         } finally {
             if (canvas)
                 GuiCanvas.setActive(false);

@@ -6,6 +6,7 @@ import arsenic.gui.design.Hover;
 import arsenic.gui.design.M3;
 import arsenic.gui.design.M3Controls;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.main.Arsenic;
 import arsenic.module.property.IReliable;
 import arsenic.module.property.SerializableProperty;
@@ -191,6 +192,7 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
                 return;
             // the field itself is handled by clickAlwaysClickable while open
             setOpen(!open);
+            SoundUtils.play(open ? UiSound.POPUP_OPEN : UiSound.POPUP_CLOSE);
         }
 
         private void setOpen(boolean state) {
@@ -203,7 +205,7 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
             boolean inField = mouseX >= fieldX1 && mouseX <= x2 && mouseY >= fieldY1 && mouseY <= fieldY2;
             if (inField) {
                 setOpen(false);
-                SoundUtils.chordEnum();
+                SoundUtils.play(UiSound.POPUP_CLOSE);
                 return true;
             }
 
@@ -215,7 +217,7 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
                     if (row >= 0 && row < modes.length) {
                         setValue(modes[row]);
                         setOpen(false);
-                        SoundUtils.chordEnum();
+                        SoundUtils.play(UiSound.SELECT);
                     }
                 }
                 return true; // never fall through to the rows underneath
@@ -223,7 +225,11 @@ public class EnumProperty<T extends Enum<?>> extends SerializableProperty<T> imp
 
             // a click anywhere else closes the menu; on this row's own label it just closes, otherwise it carries on
             setOpen(false);
-            return mouseX >= x1 && mouseX <= x2 && mouseY >= y1 && mouseY <= y2;
+            boolean onLabel = mouseX >= x1 && mouseX <= x2 && mouseY >= y1 && mouseY <= y2;
+            // anything else that was clicked has its own sound
+            if (onLabel)
+                SoundUtils.play(UiSound.POPUP_CLOSE);
+            return onLabel;
         }
 
         @Override

@@ -42,10 +42,11 @@ public class TargetHUD extends Module {
     private static final int SIMPLE_W = 136, SIMPLE_H = 34;
 
     private final HudElement hud = hudElement("TargetHUD", 100, 100, FACE_W, FACE_H);
-    private static final ShaderUtil roundedFaceShader = new ShaderUtil("roundedFace");
+    private static final ShaderUtil roundedFaceShader = ShaderUtil.orNull("roundedFace");
 
     public final EnumProperty<TargetHUDMode> mode = new EnumProperty<>("Mode", TargetHUDMode.Face);
     public final DoubleProperty fadeTime = new DoubleProperty("Fade Time (s)", new DoubleValue(1, 10, 3, 0.5));
+    public final DoubleProperty opacity = new DoubleProperty("Opacity (%)", new DoubleValue(10, 100, 100, 5));
     public final BooleanProperty editPosition = new BooleanProperty("Edit Position", false);
     public final BooleanProperty stick = new BooleanProperty("Stick", false);
 
@@ -148,17 +149,21 @@ public class TargetHUD extends Module {
     public final Listener<EventShader.Blur> blurListener = event -> {
         if (stick.getValue() || target == null || animatedScale <= 0.05f)
             return;
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         float w = mode.getValue() == TargetHUDMode.Simple ? SIMPLE_W : FACE_W;
         float h = mode.getValue() == TargetHUDMode.Simple ? SIMPLE_H : FACE_H;
         GL11.glPushMatrix();
         GL11.glTranslated(x + w / 2.0, y + h / 2.0, 0);
         GL11.glScalef(animatedScale, animatedScale, 1.0f);
         GL11.glTranslated(-(x + w / 2.0), -(y + h / 2.0), 0);
-        DrawUtils.drawRoundedRect(x, y, x + w, y + h, HudStyle.RADIUS_CARD, 0xFFFFFFFF);
+        DrawUtils.drawRoundedRect(x, y, x + w, y + h, HudStyle.RADIUS_CARD, M3.alpha(0xFFFFFFFF, (int) (255 * opacity())));
         GL11.glPopMatrix();
     };
+
+    private float opacity() {
+        return (float) (opacity.getValue().getInput() / 100);
+    }
 
     private void updateSize() {
         if (mode.getValue() == TargetHUDMode.Simple)
@@ -207,10 +212,10 @@ public class TargetHUD extends Module {
     }
 
     private void drawFaceMode(AbstractClientPlayer target, float scale) {
-        float alpha = MathUtils.clamp01(scale);
+        float alpha = MathUtils.clamp01(scale) * opacity();
         int cardAlpha = (int) (205 * alpha);
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         float hudWidth = FACE_W;
         float hudHeight = FACE_H;
         float pad = 7f;
@@ -296,10 +301,10 @@ public class TargetHUD extends Module {
     }
 
     private void drawSimpleMode(AbstractClientPlayer target, float scale) {
-        float alpha = MathUtils.clamp01(scale);
+        float alpha = MathUtils.clamp01(scale) * opacity();
         int cardAlpha = (int) (205 * alpha);
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         float hudWidth = SIMPLE_W;
         float hudHeight = SIMPLE_H;
         float pad = 7f;

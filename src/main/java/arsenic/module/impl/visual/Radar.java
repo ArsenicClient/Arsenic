@@ -38,8 +38,8 @@ public class Radar extends Module {
         if (mc.thePlayer == null || mc.theWorld == null) return;
 
         hud.setSize(SIZE, SIZE);
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         float s = SIZE;
         float cx = x + s / 2f;
         float cy = y + s / 2f;
@@ -109,8 +109,8 @@ public class Radar extends Module {
         if (!shouldRender()) return;
         if (mc.theWorld == null) return;
 
-        float x = HudStyle.snap(hud.x);
-        float y = HudStyle.snap(hud.y);
+        float x = HudStyle.snap(hud.drawX());
+        float y = HudStyle.snap(hud.drawY());
         DrawUtils.drawRoundedRect(x, y, x + SIZE, y + SIZE, HudStyle.RADIUS_CARD, 0xFFFFFFFF);
     };
 }

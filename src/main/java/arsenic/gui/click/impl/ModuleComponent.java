@@ -22,6 +22,7 @@ import arsenic.utils.interfaces.IAlwaysKeyboardInput;
 import arsenic.utils.java.BindUtils;
 import arsenic.utils.interfaces.IContainer;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.PosInfo;
 import arsenic.utils.render.RenderInfo;
@@ -140,7 +141,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
             return;
         closePopups(shown());
         selected = group;
-        SoundUtils.chordEnum();
+        SoundUtils.play(UiSound.SELECT);
     }
 
     private static void closePopups(Collection<PropertyComponent<?>> components) {
@@ -389,14 +390,14 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         hintDismissed = true;
         if (mouseButton == 1 && bindZoneX2 > bindZoneX1 && mouseX >= bindZoneX1 && mouseX <= bindZoneX2) {
             self.setKeybindMode(self.getKeybindMode().next());
-            SoundUtils.chordKeybind();
+            SoundUtils.play(UiSound.SELECT);
             Arsenic.getArsenic().getConfigManager().saveConfig();
             return;
         }
         if (mouseButton == 2) {
             binding = !binding;
+            SoundUtils.play(binding ? UiSound.BIND_ARM : UiSound.POPUP_CLOSE);
             Arsenic.getArsenic().getClickGuiScreen().setAlwaysInputComponent(binding ? this : null);
-            SoundUtils.chordKeybind();
             return;
         }
         if (mouseButton == 1 && mouseX < toggleZoneX1) {
@@ -409,12 +410,13 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         }
         if (mouseX >= bindZoneX1 && mouseX <= bindZoneX2 && bindZoneX2 > bindZoneX1) {
             binding = !binding;
+            SoundUtils.play(binding ? UiSound.BIND_ARM : UiSound.POPUP_CLOSE);
             Arsenic.getArsenic().getClickGuiScreen().setAlwaysInputComponent(binding ? this : null);
             return;
         }
         if (mouseX >= hiddenZoneX1 && mouseX <= hiddenZoneX2 && hiddenZoneX2 > hiddenZoneX1) {
             self.setHidden(!self.isHidden());
-            SoundUtils.chordKeybind();
+            SoundUtils.play(self.isHidden() ? UiSound.TOGGLE_OFF : UiSound.TOGGLE_ON);
             Arsenic.getArsenic().getConfigManager().saveConfig();
             return;
         }
@@ -458,7 +460,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
         if (!hasSettings)
             return;
         open = !open;
-        SoundUtils.chordOpen();
+        SoundUtils.play(open ? UiSound.EXPAND : UiSound.COLLAPSE);
         if (!open)
             closePopups(allContents);
     }
@@ -521,7 +523,7 @@ public class ModuleComponent extends Component implements IContainer<PropertyCom
     @Override
     public boolean recieveInput(int key) {
         Arsenic.getArsenic().getClickGuiScreen().setAlwaysInputComponent(null);
-        SoundUtils.chordKeybind();
+        SoundUtils.play(key == Keyboard.KEY_ESCAPE ? UiSound.POPUP_CLOSE : UiSound.BIND_SET);
         binding = false;
         if (key == Keyboard.KEY_ESCAPE) {
             self.setKeybind(0);

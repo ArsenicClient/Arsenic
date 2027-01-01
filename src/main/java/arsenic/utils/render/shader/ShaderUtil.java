@@ -232,6 +232,25 @@ public class ShaderUtil {
     }
 
 
+    /**
+     * The shader, or null where it can't be built: no shader support, or a driver that rejects this one. For shaders
+     * that have something plainer to fall back to.
+     */
+    public static ShaderUtil orNull(String name) {
+        if (!arsenic.utils.render.GpuInfo.hasShaders())
+            return null;
+        try {
+            return new ShaderUtil(name);
+        } catch (Throwable t) {
+            System.out.println("[Arsenic] Shader " + name + " is not available here: " + t);
+            return null;
+        }
+    }
+
+    public void delete() {
+        glDeleteProgram(programID);
+    }
+
     public int getProgramID() {
         return programID;
     }

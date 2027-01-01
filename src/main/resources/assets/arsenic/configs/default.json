@@ -132,6 +132,27 @@
     "Turn Speed": {
       "min": 8.0,
       "max": 12.0
+    },
+    "Sort Mode": {
+      "mode": "SmartSwitch"
+    },
+    "Target Teammates": {
+      "enabled": false
+    },
+    "Target Invis": {
+      "enabled": true
+    },
+    "Target Bots": {
+      "enabled": false
+    },
+    "Target UnArmoured": {
+      "enabled": true
+    },
+    "Target Range": {
+      "value": 4.5
+    },
+    "Target FOV": {
+      "value": 180.0
     }
   },
   "Clicker": {
@@ -282,6 +303,27 @@
     "CPS": {
       "min": 10.0,
       "max": 10.0
+    },
+    "Sort Mode": {
+      "mode": "SmartSwitch"
+    },
+    "Target Teammates": {
+      "enabled": false
+    },
+    "Target Invis": {
+      "enabled": true
+    },
+    "Target Bots": {
+      "enabled": false
+    },
+    "Target UnArmoured": {
+      "enabled": true
+    },
+    "Target Range": {
+      "value": 3.0
+    },
+    "Target FOV": {
+      "value": 360.0
     }
   },
   "Cape": {
@@ -558,37 +600,6 @@
     },
     "Show Distance": {
       "enabled": true
-    }
-  },
-  "Targets": {
-    "bind": 0,
-    "enabled": false,
-    "Sort Mode": {
-      "mode": "SmartSwitch"
-    },
-    "Target Teammates": {
-      "enabled": false
-    },
-    "Target Invis": {
-      "enabled": true
-    },
-    "Target Bots": {
-      "enabled": false
-    },
-    "Target UnArmoured": {
-      "enabled": true
-    },
-    "General FOV": {
-      "value": 180.0
-    },
-    "Aura FOV": {
-      "value": 360.0
-    },
-    "Distance": {
-      "value": 3.0
-    },
-    "Locked Distance": {
-      "value": 5.0
     }
   },
   "Auto Tool": {

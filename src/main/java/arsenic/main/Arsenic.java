@@ -51,6 +51,7 @@ public class Arsenic {
         getEventManager().subscribe(new arsenic.utils.lag.TimerBalance());
         getEventManager().subscribe(new arsenic.utils.minecraft.BadPacketsManager());
         getEventManager().subscribe(new arsenic.utils.minecraft.BedwarsTracker());
+        getEventManager().subscribe(new arsenic.module.impl.client.TargetManager());
         getEventManager().subscribe(errorOverlay);
 
         logger.info("Subscribed managers");
@@ -73,6 +74,7 @@ public class Arsenic {
         logger.info("Loaded cape handler.");
 
         arsenic.utils.java.HitchWatchdog.start();
+        arsenic.utils.java.LaunchCounter.launched();
 
         logger.info("Loaded {}.", clientName);
     }

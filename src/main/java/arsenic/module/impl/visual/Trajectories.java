@@ -1,7 +1,6 @@
 package arsenic.module.impl.visual;
 
 import arsenic.module.ModuleTier;
-import arsenic.utils.minecraft.PlayerUtils;
 import arsenic.gui.design.M3;
 import arsenic.gui.themes.ThemeManager;
 import arsenic.event.bus.Listener;
@@ -29,11 +28,10 @@ public class Trajectories extends Module {
 
     @EventLink
     public final Listener<EventRenderWorldLast> renderWorldLast = event -> {
-        if (!PlayerUtils.isPlayerHoldingBow()) {
+        ItemStack heldItem = mc.thePlayer.getHeldItem();
+        if (heldItem == null) {
             return;
         }
-
-        ItemStack heldItem = mc.thePlayer.getHeldItem();
         if (!(heldItem.getItem() instanceof ItemBow) && !(heldItem.getItem() instanceof ItemSnowball) && !(heldItem.getItem() instanceof ItemEgg) && !(heldItem.getItem() instanceof ItemEnderPearl)) {
             return;
         }

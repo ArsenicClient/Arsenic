@@ -34,6 +34,8 @@ public class PostProcessing extends Module {
     }
 
     public void blurScreen() {
+        if (!KawaseBloom.available() || !KawaseBlur.available())
+            return;
         {
             stencilFramebuffer = ShaderUtil.createFrameBuffer(stencilFramebuffer);
             stencilFramebuffer.framebufferClear();
@@ -49,11 +51,12 @@ public class PostProcessing extends Module {
                 endMask();
             }
             stencilFramebuffer.unbindFramebuffer();
-            beginIfMaskDrawn(BLOOM);
-            try {
-                KawaseBloom.renderBlur(stencilFramebuffer.framebufferTexture, bloomEvent.getIterations(), bloomEvent.getOffset());
-            } finally {
-                endIfMaskDrawn();
+            if (beginIfMaskDrawn(BLOOM)) {
+                try {
+                    KawaseBloom.renderBlur(stencilFramebuffer.framebufferTexture, bloomEvent.getIterations(), bloomEvent.getOffset());
+                } finally {
+                    endIfMaskDrawn();
+                }
             }
         }
         {
@@ -73,11 +76,12 @@ public class PostProcessing extends Module {
                 endMask();
             }
             stencilFramebuffer.unbindFramebuffer();
-            beginIfMaskDrawn(BLUR);
-            try {
-                KawaseBlur.renderBlur(stencilFramebuffer.framebufferTexture, BLUR_ITERATIONS, BLUR_OFFSET);
-            } finally {
-                endIfMaskDrawn();
+            if (beginIfMaskDrawn(BLUR)) {
+                try {
+                    KawaseBlur.renderBlur(stencilFramebuffer.framebufferTexture, BLUR_ITERATIONS, BLUR_OFFSET);
+                } finally {
+                    endIfMaskDrawn();
+                }
             }
         }
     }
@@ -86,22 +90,31 @@ public class PostProcessing extends Module {
      * The blur and bloom chains are several full-screen passes, but their output is masked by what the listeners
      * drew: an empty mask changes nothing on screen. An occlusion query counts the mask's pixels and conditional
      * rendering makes the GPU skip the chain when there were none, without the CPU ever waiting on the result.
+     * Before OpenGL 3 (every Mac) there is no conditional rendering, so the count is read once it is ready, a frame or
+     * two later, and decides for the frames after that.
      */
 
     private static final int BLOOM = 0, BLUR = 1;
     private final int[] maskQueries = new int[2];
+    private final boolean[] waiting = new boolean[2], empty = new boolean[2];
     private boolean querying, conditional;
 
-    private static boolean canSkipEmptyMasks() {
+    private static boolean canRenderConditionally() {
         return GLContext.getCapabilities().OpenGL30;
     }
 
     private void beginMask(int pass) {
-        if (!canSkipEmptyMasks())
+        if (!GLContext.getCapabilities().OpenGL15)
             return;
         if (maskQueries[pass] == 0)
             maskQueries[pass] = GL15.glGenQueries();
+        if (!canRenderConditionally() && waiting[pass]) {
+            if (GL15.glGetQueryObjecti(maskQueries[pass], GL15.GL_QUERY_RESULT_AVAILABLE) == 0)
+                return;
+            empty[pass] = GL15.glGetQueryObjecti(maskQueries[pass], GL15.GL_QUERY_RESULT) == 0;
+        }
         GL15.glBeginQuery(GL15.GL_SAMPLES_PASSED, maskQueries[pass]);
+        waiting[pass] = true;
         querying = true;
     }
 
@@ -112,11 +125,15 @@ public class PostProcessing extends Module {
         querying = false;
     }
 
-    private void beginIfMaskDrawn(int pass) {
-        if (maskQueries[pass] == 0 || !canSkipEmptyMasks())
-            return;
+    /** @return false to skip the pass */
+    private boolean beginIfMaskDrawn(int pass) {
+        if (maskQueries[pass] == 0)
+            return true;
+        if (!canRenderConditionally())
+            return !empty[pass];
         GL30.glBeginConditionalRender(maskQueries[pass], GL30.GL_QUERY_WAIT);
         conditional = true;
+        return true;
     }
 
     private void endIfMaskDrawn() {

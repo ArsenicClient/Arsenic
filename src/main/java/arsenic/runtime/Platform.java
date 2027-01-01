@@ -18,7 +18,7 @@ public final class Platform {
         return FORGE;
     }
 
-    private static Boolean ownMenus;
+    private static Boolean ownMenus, lunar;
 
     /**
      * True in OneClient (Polyfrost) and Lunar Client, which draw their own menus: the client's loading screen, custom
@@ -26,17 +26,30 @@ public final class Platform {
      */
     public static boolean hasOwnMenus() {
         if (ownMenus == null) {
-            String launch = System.getProperty("java.class.path", "") + ' ' + System.getProperty("sun.java.command", "")
-                    + ' ' + System.getProperty("user.dir", "") + ' ' + System.getProperty("java.library.path", "");
-            try {
-                launch += ' ' + String.join(" ", java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
-            } catch (Throwable ignored) {
-            }
-            launch = launch.toLowerCase(java.util.Locale.ROOT);
-            ownMenus = launch.contains("oneclient") || launch.contains("polyfrost")
-                    || launch.contains("lunarclient") || launch.contains("com.moonsworth.lunar");
+            String launch = launch();
+            ownMenus = launch.contains("oneclient") || launch.contains("polyfrost") || isLunar();
         }
         return ownMenus;
+    }
+
+    /** True in Lunar Client. */
+    public static boolean isLunar() {
+        if (lunar == null) {
+            String launch = launch();
+            lunar = launch.contains("lunarclient") || launch.contains("com.moonsworth.lunar");
+        }
+        return lunar;
+    }
+
+    /** How the game was started, in lower case. */
+    private static String launch() {
+        String launch = System.getProperty("java.class.path", "") + ' ' + System.getProperty("sun.java.command", "")
+                + ' ' + System.getProperty("user.dir", "") + ' ' + System.getProperty("java.library.path", "");
+        try {
+            launch += ' ' + String.join(" ", java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
+        } catch (Throwable ignored) {
+        }
+        return launch.toLowerCase(java.util.Locale.ROOT);
     }
 
     private static boolean present(String name) {

@@ -236,6 +236,7 @@ public class SearchComponent extends ModuleCategoryComponent implements IAlwaysK
     }
 
     private void toggleSearch(){
+        arsenic.utils.java.SoundUtils.play(arsenic.utils.java.UiSound.CATEGORY);
         if (gui.isAddonMode()) {
             gui.toggleAddonSearch();
             return;

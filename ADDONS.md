@@ -1265,8 +1265,7 @@ public final Listener<EventRender2D> onRender = event -> {
 };
 ```
 
-`hud.x` / `hud.y` are the saved, draggable position. Pass `true` as a last argument for an element anchored to the
-`hud.x` / `hud.y` are the saved, draggable position. Pass `true` as a last argument for an element anchored to the right screen edge (`x` is then an offset from the right). Positions are saved in the module's config entry.
+`hud.x` / `hud.y` are the saved, draggable position. `hud.drawX()` / `hud.drawY()` are the same as floats that move smoothly while the element is dragged in the HUD editor. Pass `true` as a last argument for an element anchored to the right screen edge (`x` is then an offset from the right). Positions are saved in the module's config entry.
 
 ### HUD Design System (Material Design 3 + Glass/Tonal Style)
 
@@ -1399,7 +1398,7 @@ new version adds to an already installed pack appear in it automatically (disabl
 Click **Addon Manager** in the ClickGUI's bottom right corner: the category column lists **All addons**, every pack
 and any loose addons, and the main area shows the selected list's addons in two columns. Each addon is drawn and
 behaves exactly like a module row: the switch turns its module on and off, opening it (arrow or right click) shows its
-description and settings, and it has a keybind and a Hidden chip. `.toggle`, `.enable` and `.<Addon> <setting> <value>`
+description and settings, and it has a keybind and a Hidden chip. `.toggle` and `.<Addon> <setting> <value>`
 work on it too. Addons are only loaded when the game starts or Arsenic is injected, by **Reload addons** and by
 `.addon reload`, and every addon in the folder is loaded, on or off. An addon added since then, or one that does not
 compile (see Errors), has no module until the next reload. Addons are not listed in the module categories; find them
@@ -2226,6 +2225,8 @@ public final class HudElement {
     public int width, height;
     /** Whether the element is currently drawn; the HUD editor only lists elements that return true. */ public BooleanSupplier active;
     public HudElement(String label, int x, int y, int width, int height, boolean rightAnchored);
+    /** Where to draw: #x, but between whole units while the element glides in the HUD editor. Anything that sets */ public float drawX();
+    /** #drawX() for #y. */ public float drawY();
     public void setSize(int width, int height);
     public void reset();
     public void save(JsonObject hud);
@@ -2382,6 +2383,7 @@ public interface S03PacketTimeUpdateAccessor {
 public class AimController {
     public float defaultPrediction();
     /** Rough share of the time Heuristics aim spends slipped off the hitbox, 0 to 1. */ public void setMissChance(float chance);
+    public void setAimPart(AimPart part);
     /** Pitch-band mode: hold aim pitch inside [lo, hi] degrees (positive looks down) and damp its movement there. */ public void setPitchBand(boolean on, float lo, float hi);
     /** Whether the entity's hitbox can be hit with aim pitch inside the pitch band. */ public boolean inPitchBand(Entity e);
     public void reset();
@@ -2394,6 +2396,10 @@ public class AimController {
 
     public enum RotationMode {
         Instant, Lazy, Heuristics;
+    }
+
+    public enum AimPart {
+        Nearest, Head, Body;
     }
 }
 ```
@@ -2689,6 +2695,8 @@ public class SoundUtils {
     public static void playSound(String name);
     public static void playSound(String name, float volume);
     public static void playEvent(String name, float pitch);
+    /** Plays a menu sound, unless they are off or another one started just before: the first of a click wins. */ public static void play(UiSound sound);
+    /** Goes up with every menu sound, heard or not, so a click can tell whether what it did already had one. */ public static int played();
     public static void chordEnable();
     public static void chordDisable();
     public static void chordCategory();
@@ -2697,14 +2705,22 @@ public class SoundUtils {
     public static void chordKeybind();
     public static void chordClick();
     public static void chordSlider();
-    public static void hitConfirm();
-    public static void note(int degree);
     public static void cmajStep();
     public static void cmajUp();
     public static void cmajDown();
     public static void cmajTone(int degree);
-    public static void slide(float fraction);
-    public static void tick();
+    /** One plain note of the C major scale, 0 to 7. */ public static void note(int degree);
+    public static void hitConfirm();
+    /** A tick for a slider that moved to this part of its range, higher the further it is. */ public static void slide(float fraction);
+    /** A key was typed. */ public static void tick();
+}
+```
+
+### arsenic.utils.java.UiSound
+
+```java
+public enum UiSound {
+    MENU_OPEN, MENU_CLOSE, TOGGLE_ON, TOGGLE_OFF, EXPAND, COLLAPSE, POPUP_OPEN, POPUP_CLOSE, CATEGORY, SELECT, CLICK, RESET, COMMIT, BIND_ARM, BIND_SET, SLIDER, TYPE, LAB_CORK, LAB_BOIL, LAB_BURNER, LAB_CONDENSE, LAB_DRAIN;
 }
 ```
 

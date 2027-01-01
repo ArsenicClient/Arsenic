@@ -12,6 +12,7 @@ import arsenic.main.Arsenic;
 import arsenic.module.property.SerializableProperty;
 import arsenic.utils.interfaces.IAlwaysKeyboardInput;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.RenderInfo;
 import com.google.gson.JsonObject;
@@ -149,7 +150,7 @@ public class TextProperty extends SerializableProperty<String> {
                 return false;
             }
             if (key == Keyboard.KEY_ESCAPE || key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER) {
-                SoundUtils.chordKeybind();
+                SoundUtils.play(key == Keyboard.KEY_ESCAPE ? UiSound.POPUP_CLOSE : UiSound.COMMIT);
                 blur();
                 return true;
             }

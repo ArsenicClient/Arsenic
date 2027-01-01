@@ -15,6 +15,7 @@ import arsenic.module.ModuleCategory;
 import arsenic.utils.font.FontRendererExtension;
 import arsenic.utils.interfaces.IAlwaysKeyboardInput;
 import arsenic.utils.java.SoundUtils;
+import arsenic.utils.java.UiSound;
 import arsenic.utils.render.DrawUtils;
 import arsenic.utils.render.PosInfo;
 import arsenic.utils.render.RenderInfo;
@@ -293,16 +294,21 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         bx -= button(ri, bx, y + (cardH - bh) / 2f, bh, "Copy", Tone.NORMAL,
                 () -> copyToClipboard(null), true) + 6;
         bx -= button(ri, bx, y + (cardH - bh) / 2f, bh, "Save", Tone.PRIMARY, () -> {
-            configManager.saveConfig();
+            configManager.saveNow();
             info("Saved " + configManager.getCurrentName());
         }, true) + 12;
 
         String name = current == null ? "None" : current.getName();
         ri.getFr().drawString(ellipsize(ri.getFr(), name, bx - x - 20, 1f), x + 16, y + 19, M3.onSurface(), ri.getFr().CENTREY);
         String meta = current == null ? "No config is selected"
-                : "Auto-saved  ·  " + modified(current);
+                : (configManager.isAutoSave() ? "Auto-saved  ·  " : "Autosave off  ·  ") + modified(current);
         small(ri, ellipsize(ri.getFr(), meta, bx - x - 20, 0.85f), x + 16, y + 38);
-        y += cardH + 16;
+        y += cardH + 8;
+
+        boolean auto = configManager.isAutoSave();
+        button(ri, x + w, y, 30, auto ? "Autosave: On" : "Autosave: Off  ·  changes are lost unless you press Save",
+                Tone.NORMAL, this::toggleAutoSave, true, w);
+        y += 30 + 16;
 
         sectionLabel(ri, "Save as new", x, y);
         y += 16;
@@ -363,8 +369,9 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
                 bx -= button(ri, bx, by, bh, sure ? "Sure?" : "Delete", Tone.DANGER, () -> delete(name), sure) + 5;
             bx -= button(ri, bx, by, bh, "Copy", Tone.NORMAL, () -> copyToClipboard(name), true) + 5;
             bx -= button(ri, bx, by, bh, "Rename", Tone.NORMAL, () -> startRename(name), true) + 5;
-            if (!active)
-                bx -= button(ri, bx, by, bh, "Load", Tone.PRIMARY, () -> load(name), true) + 5;
+            // without autosave, loading the config in use goes back to how it was last saved
+            if (!active || !configManager.isAutoSave())
+                bx -= button(ri, bx, by, bh, active ? "Revert" : "Load", Tone.PRIMARY, () -> load(name), true) + 5;
             bx -= 3;
         } else if (active) {
             float chipW = UITheme.chip(ri.getFr(), "IN USE", bx, y + h / 2f, 14, UITheme.accent(),
@@ -567,6 +574,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         if (tab == t)
             return;
         tab = t;
+        SoundUtils.play(UiSound.CATEGORY);
         unfocus();
         renaming = null;
         confirmKey = null;
@@ -610,6 +618,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
             return;
         }
         confirmKey = null;
+        SoundUtils.play(UiSound.RESET);
         try {
             configManager.deleteConfig(name);
             info("Deleted " + name);
@@ -625,8 +634,16 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
             return;
         }
         confirmKey = null;
+        SoundUtils.play(UiSound.RESET);
         configManager.resetCurrentConfig();
-        info("Reset " + configManager.getCurrentName() + " to the defaults");
+        info("Reset " + configManager.getCurrentName() + " to the defaults"
+                + (configManager.isAutoSave() ? "" : ". Press Save to keep that"));
+    }
+
+    private void toggleAutoSave() {
+        configManager.setAutoSave(!configManager.isAutoSave());
+        info(configManager.isAutoSave() ? "Changes are saved as you make them"
+                : "Changes are only saved when you press Save");
     }
 
     private void startRename(String name) {
@@ -651,6 +668,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
     }
 
     private void cancelRename() {
+        SoundUtils.play(UiSound.POPUP_CLOSE);
         renaming = null;
         unfocus();
     }
@@ -861,8 +879,7 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         int before = focusCount;
         for (Hit hit : new ArrayList<>(hits)) {
             if (hit.contains(mouseX, mouseY)) {
-                hit.action.run();
-                SoundUtils.chordEnum();
+                act(hit.action);
                 // a click that did not (re)focus a field ends typing in the focused one
                 if (focusCount == before && focused != null)
                     blur(focused);
@@ -871,6 +888,17 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
         }
         if (focused != null)
             blur(focused);
+    }
+
+    /** Runs what was clicked or entered, with a sound for how it went unless it made one itself. */
+    private void act(Runnable action) {
+        int sounds = SoundUtils.played();
+        Status before = status;
+        action.run();
+        if (SoundUtils.played() != sounds)
+            return;
+        Status now = status;
+        SoundUtils.play(now == before || now == null ? UiSound.SELECT : now.error ? UiSound.RESET : UiSound.COMMIT);
     }
 
     /** Goes up on every focus(), so a click can tell whether it focused a field. */
@@ -917,11 +945,12 @@ public class ConfigsComponent extends ModuleCategoryComponent implements IAlways
             case Keyboard.KEY_RETURN:
             case Keyboard.KEY_NUMPADENTER:
                 if (field.onSubmit != null)
-                    field.onSubmit.run();
+                    act(field.onSubmit);
                 return true;
             case Keyboard.KEY_ESCAPE:
                 Runnable cancel = field.onCancel;
                 unfocus();
+                SoundUtils.play(UiSound.POPUP_CLOSE);
                 if (cancel != null)
                     cancel.run();
                 return true;

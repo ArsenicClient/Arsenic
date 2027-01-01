@@ -2,6 +2,7 @@ package arsenic.gui.design;
 
 import arsenic.gui.click.GuiStyle;
 import arsenic.gui.themes.ThemeManager;
+import arsenic.utils.render.GpuInfo;
 import arsenic.utils.render.RenderUtils;
 import arsenic.utils.render.shader.KawaseBlur;
 import arsenic.utils.render.shader.ShaderUtil;
@@ -40,7 +41,7 @@ public final class Backdrop {
 
     /** Drawn after the GUI: the preset's scanline/VHS film. */
     public static void overlay() {
-        if (!GuiStyle.scanlinesEnabled() || System.currentTimeMillis() < shaderRetryAt)
+        if (!GuiStyle.scanlinesEnabled() || !GpuInfo.allows(GpuInfo.Effect.MENU_FILM) || System.currentTimeMillis() < shaderRetryAt)
             return;
         try {
             RenderUtils.resetColor();
@@ -54,7 +55,7 @@ public final class Backdrop {
     }
 
     private static void blur() {
-        if (System.currentTimeMillis() < blurRetryAt)
+        if (System.currentTimeMillis() < blurRetryAt || !GpuInfo.allows(GpuInfo.Effect.WORLD_BLUR))
             return;
         try {
             RenderUtils.resetColor();
@@ -69,7 +70,7 @@ public final class Backdrop {
     }
 
     private static void shader() {
-        if (!GuiStyle.backgroundEnabled() || System.currentTimeMillis() < shaderRetryAt)
+        if (!GuiStyle.backgroundEnabled() || !GpuInfo.allows(GpuInfo.Effect.MENU_BACKGROUND) || System.currentTimeMillis() < shaderRetryAt)
             return;
         float alpha = GuiStyle.backgroundOpacity();
         if (alpha <= 0.001f)

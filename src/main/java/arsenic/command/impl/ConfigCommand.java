@@ -12,10 +12,10 @@ import java.util.List;
 
 import static arsenic.utils.java.JavaUtils.autoCompleteHelper;
 
-@CommandInfo(name = "config", args = { "list/load/save/delete/rename/reset", "config name" }, aliases = { "c" }, help = "load, save and manage configs", minArgs = 1)
+@CommandInfo(name = "config", args = { "list/load/save/delete/rename/reset/autosave", "config name" }, aliases = { "c" }, help = "load, save and manage configs", minArgs = 1)
 public class ConfigCommand extends Command {
 
-    private static final List<String> SUBCOMMANDS = Arrays.asList("list", "load", "save", "delete", "rename", "reset");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("list", "load", "save", "delete", "rename", "reset", "autosave");
 
     @Override
     public void execute(String[] args) {
@@ -32,7 +32,7 @@ public class ConfigCommand extends Command {
                     break;
                 case "load":
                     if (needsName(name)) break;
-                    if (configs.isCurrent(name)) {
+                    if (configs.isCurrent(name) && configs.isAutoSave()) {
                         PlayerUtils.addWaterMarkedMessageToChat("Already using " + configs.getCurrentName());
                     } else if (configs.loadConfig(name)) {
                         PlayerUtils.addWaterMarkedMessageToChat("Loaded " + configs.getCurrentName());
@@ -42,7 +42,7 @@ public class ConfigCommand extends Command {
                     break;
                 case "save":
                     if (name.isEmpty()) {
-                        configs.saveConfig();
+                        configs.saveNow();
                         PlayerUtils.addWaterMarkedMessageToChat("Saved " + configs.getCurrentName());
                     } else {
                         boolean existed = configs.exists(name) && !configs.isCurrent(name);
@@ -60,7 +60,17 @@ public class ConfigCommand extends Command {
                     break;
                 case "reset":
                     configs.resetCurrentConfig();
-                    PlayerUtils.addWaterMarkedMessageToChat("Reset " + configs.getCurrentName() + " to defaults");
+                    PlayerUtils.addWaterMarkedMessageToChat("Reset " + configs.getCurrentName() + " to defaults"
+                            + (configs.isAutoSave() ? "" : " (not saved yet)"));
+                    break;
+                case "autosave":
+                    if (name.equalsIgnoreCase("on") || name.equalsIgnoreCase("off"))
+                        configs.setAutoSave(name.equalsIgnoreCase("on"));
+                    else if (!name.isEmpty())
+                        throw new IllegalArgumentException("Usage: .config autosave <on/off>");
+                    PlayerUtils.addWaterMarkedMessageToChat(configs.isAutoSave()
+                            ? "Autosave is §aon§r: every change is saved to " + configs.getCurrentName()
+                            : "Autosave is §coff§r: changes are lost unless you use .config save");
                     break;
                 default:
                     PlayerUtils.addWaterMarkedMessageToChat(args[0] + " is not a valid argument (" + String.join(", ", SUBCOMMANDS) + ")");
@@ -100,6 +110,8 @@ public class ConfigCommand extends Command {
         String sub = args[0].toLowerCase();
         if (args.length == 2 && (sub.equals("load") || sub.equals("delete") || sub.equals("rename") || sub.equals("save")))
             return autoCompleteHelper(Arsenic.getArsenic().getConfigManager().getConfigList(), current);
+        if (args.length == 2 && sub.equals("autosave"))
+            return autoCompleteHelper(Arrays.asList("on", "off"), current);
         return Collections.emptyList();
     }
 }

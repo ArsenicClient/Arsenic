@@ -1,5 +1,6 @@
 package arsenic.utils.render.shader;
 
+import arsenic.utils.render.GpuInfo;
 import arsenic.utils.render.RenderUtils;
 import arsenic.utils.render.capture.RenderTargets;
 import net.minecraft.client.Minecraft;
@@ -15,14 +16,19 @@ import static org.lwjgl.opengl.GL11.GL_LINEAR;
 
 public class KawaseBlur {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    public static ShaderUtil kawaseDown = new ShaderUtil("kawaseDown");
-    public static ShaderUtil kawaseUp = new ShaderUtil("kawaseUp");
+    public static ShaderUtil kawaseDown = ShaderUtil.orNull("kawaseDown");
+    public static ShaderUtil kawaseUp = ShaderUtil.orNull("kawaseUp");
 
     public static Framebuffer framebuffer = ShaderUtil.clearedFramebuffer(new Framebuffer(1, 1, false));
 
     public static void setupUniforms(float offset) {
         kawaseDown.setUniformf("offset", offset, offset);
         kawaseUp.setUniformf("offset", offset, offset);
+    }
+
+    /** Whether this driver could build the shaders. */
+    public static boolean available() {
+        return kawaseDown != null && kawaseUp != null;
     }
 
     private static int currentIterations;
@@ -105,6 +111,16 @@ public class KawaseBlur {
         }
 
 
+        if (full) {
+            // nothing to mask, so the last pass can go straight to where the result belongs
+            bindTarget();
+            GlStateManager.disableBlend();
+            pass(framebufferList.get(1).framebufferTexture, kawaseUp, offset, mc.displayWidth, mc.displayHeight, true);
+            GlStateManager.enableBlend();
+            GlStateManager.bindTexture(0);
+            return;
+        }
+
         Framebuffer lastBuffer = framebufferList.get(0);
         lastBuffer.framebufferClear();
         lastBuffer.bindFramebuffer(false);
@@ -112,19 +128,24 @@ public class KawaseBlur {
         kawaseUp.setUniformf("offset", offset, offset);
         kawaseUp.setUniformi("inTexture", 0);
         kawaseUp.setUniformi("check", mask ? 1 : 0);
-        kawaseUp.setUniformi("textureToCheck", 16);
+        kawaseUp.setUniformi("textureToCheck", GpuInfo.maskUnit());
         kawaseUp.setUniformf("halfpixel", 1.0f / lastBuffer.framebufferWidth, 1.0f / lastBuffer.framebufferHeight);
         kawaseUp.setUniformf("iResolution", lastBuffer.framebufferWidth, lastBuffer.framebufferHeight);
         if (mask)
-            RenderUtils.bindTextureOnUnit(16, stencilFrameBufferTexture);
+            RenderUtils.bindTextureOnUnit(GpuInfo.maskUnit(), stencilFrameBufferTexture);
         RenderUtils.bindTexture(framebufferList.get(1).framebufferTexture);
-        if (full)
-            ShaderUtil.drawQuads(mc.displayWidth, mc.displayHeight);
-        else
-            ShaderUtil.drawQuads();
+        ShaderUtil.drawQuads();
         kawaseUp.unload();
 
+        bindTarget();
+        RenderUtils.bindTexture(framebufferList.get(0).framebufferTexture);
+        RenderUtils.setAlphaLimit(0);
+        RenderUtils.startBlend();
+        ShaderUtil.drawQuads();
+        GlStateManager.bindTexture(0);
+    }
 
+    private static void bindTarget() {
         if (targetFbo > 0 && targetFbo != mc.getFramebuffer().framebufferObject) {
             net.minecraft.client.renderer.OpenGlHelper.glBindFramebuffer(
                     net.minecraft.client.renderer.OpenGlHelper.GL_FRAMEBUFFER, targetFbo);
@@ -132,27 +153,22 @@ public class KawaseBlur {
         } else {
             mc.getFramebuffer().bindFramebuffer(true);
         }
-        RenderUtils.bindTexture(framebufferList.get(0).framebufferTexture);
-        RenderUtils.setAlphaLimit(0);
-        RenderUtils.startBlend();
-        if (full)
-            ShaderUtil.drawQuads(mc.displayWidth, mc.displayHeight);
-        else
-            ShaderUtil.drawQuads();
-        GlStateManager.bindTexture(0);
-
     }
 
     private static void renderFBO(Framebuffer framebuffer, int framebufferTexture, ShaderUtil shader, float offset, boolean full) {
         framebuffer.framebufferClear();
         framebuffer.bindFramebuffer(false);
+        pass(framebufferTexture, shader, offset, framebuffer.framebufferWidth, framebuffer.framebufferHeight, full);
+    }
+
+    private static void pass(int texture, ShaderUtil shader, float offset, int width, int height, boolean full) {
         shader.init();
-        RenderUtils.bindTexture(framebufferTexture);
+        RenderUtils.bindTexture(texture);
         shader.setUniformf("offset", offset, offset);
         shader.setUniformi("inTexture", 0);
         shader.setUniformi("check", 0);
-        shader.setUniformf("halfpixel", 1.0f / framebuffer.framebufferWidth, 1.0f / framebuffer.framebufferHeight);
-        shader.setUniformf("iResolution", framebuffer.framebufferWidth, framebuffer.framebufferHeight);
+        shader.setUniformf("halfpixel", 1.0f / width, 1.0f / height);
+        shader.setUniformf("iResolution", width, height);
         if (full)
             ShaderUtil.drawQuads(mc.displayWidth, mc.displayHeight);
         else

@@ -1,5 +1,6 @@
 package arsenic.utils.render;
 
+import arsenic.main.Arsenic;
 import arsenic.utils.render.shader.ShaderUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
@@ -11,10 +12,14 @@ import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.Entity;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,6 +45,14 @@ public final class GlowRenderer {
     private ShaderUtil maskShader;
     private ShaderUtil glowShader;
     private boolean shadersBroken;
+
+    private static final int MAX_LINES = 32;               // as in the shaders
+    private final FloatBuffer lines = BufferUtils.createFloatBuffer(MAX_LINES * 4);
+    private Framebuffer acrossBuffer, distanceBuffer;
+    private ShaderUtil neonShape, neonAcross, neonDown, neonLine;
+    /** False once another program (a shader pack's) turned out to draw the players instead of neonShape. */
+    private boolean shapesNumbered = true;
+    private int neonState; // 0 untried, 1 ready, 2 not available
 
     private FloatBuffer weights;
     private int weightRadius = -1;
@@ -72,12 +85,172 @@ public final class GlowRenderer {
         blurBuffer = ensureBuffer(blurBuffer, width, height, false);
 
         try {
-            renderSilhouettes(targets, partialTicks, renderManager, previousBuffer, width, height);
+            entityBuffer.framebufferClear();
+            drawShapes(targets, partialTicks, renderManager, previousBuffer, width, height, 0);
             composite(colour, radius, strength, outlineOnly, fillAlpha, previousBuffer, width, height);
         } finally {
             restoreViewport();
             GL20.glUseProgram(previousProgram);
         }
+    }
+
+    /** Whether {@link #renderNeon} works here; where it doesn't, draw something plainer. */
+    public boolean canRenderNeon() {
+        return GpuInfo.allows(GpuInfo.Effect.GLOW) && ensureNeonShaders();
+    }
+
+    /** Players whose lines look the same. */
+    public static final class Neon {
+        public final List<Entity> targets = new ArrayList<>();
+        public final int colour;
+        /** Of the line, in pixels. */
+        public final int width;
+
+        public Neon(int colour, int width) {
+            this.colour = colour;
+            this.width = width;
+        }
+    }
+
+    /**
+     * A neon line around players, seen through walls: solid colour with a white-hot core, following their outline at an
+     * even distance. All of them are done together, so a crowd costs hardly more than one player.
+     *
+     * @param groups from far to near; the line of a near one goes over the ones behind it
+     * @param area   the part of the screen they are in, as fractions from the bottom left: x1, y1, x2, y2. Only the
+     *               pixels in and right around it are worked on
+     */
+    public void renderNeon(Collection<Neon> groups, float partialTicks, float opacity, float[] area) {
+        if (groups.isEmpty() || mc.getRenderManager() == null || !canRenderNeon())
+            return;
+        if (!shapesNumbered) {
+            for (Neon group : groups)
+                renderNeonTogether(Collections.singletonList(group), partialTicks, opacity, area);
+            return;
+        }
+        renderNeonTogether(groups, partialTicks, opacity, area);
+        if (!shapesNumbered)
+            Arsenic.getArsenic().getLogger().info("Glow: another shader draws the players, using one pass per colour");
+    }
+
+    private void renderNeonTogether(Collection<Neon> groups, float partialTicks, float opacity, float[] area) {
+        int previousBuffer = GL11.glGetInteger(FRAMEBUFFER_BINDING);
+        viewport.clear();
+        GL11.glGetInteger(GL11.GL_VIEWPORT, viewport);
+        int w = viewport.get(2), h = viewport.get(3);
+        if (w <= 0 || h <= 0)
+            return;
+
+        // on a large screen the distances are worked out at half size, for an eighth of the texture reads
+        int step = h >= 1300 ? 2 : 1;
+        float halo = GpuInfo.allows(GpuInfo.Effect.GLOW_HALO) ? 0.9f : 0f;
+        lines.clear();
+        for (int i = 0; i < MAX_LINES * 4; i++)
+            lines.put(i, 0f);
+        int widest = 0, last = 0, extra = Math.max(0, groups.size() - (MAX_LINES - 1)), n = 0;
+        for (Neon group : groups) {
+            // more looks than there are numbers: the farthest share the first
+            last = Math.max(1, ++n - extra);
+            int at = last * 4;
+            lines.put(at, ((group.colour >> 16) & 0xFF) / 255f);
+            lines.put(at + 1, ((group.colour >> 8) & 0xFF) / 255f);
+            lines.put(at + 2, (group.colour & 0xFF) / 255f);
+            // two more for the smoothing at the edge
+            lines.put(at + 3, group.width * (1f + halo) / step + 2f);
+            widest = Math.max(widest, group.width);
+        }
+        int reach = Math.min(120, (int) Math.ceil(widest * (1f + halo) / step) + 2);
+
+        int margin = reach * step + step;
+        int x1 = Math.max(0, (int) (area[0] * w) - margin), y1 = Math.max(0, (int) (area[1] * h) - margin);
+        int x2 = Math.min(w, (int) Math.ceil(area[2] * w) + margin), y2 = Math.min(h, (int) Math.ceil(area[3] * h) + margin);
+        if (x2 <= x1 || y2 <= y1)
+            return;
+
+        previousProgram = GL11.glGetInteger(CURRENT_PROGRAM);
+        int fw = (w + step - 1) / step, fh = (h + step - 1) / step;
+        entityBuffer = ensureBuffer(entityBuffer, w, h, true);
+        acrossBuffer = ensureBuffer(acrossBuffer, fw, fh, false);
+        distanceBuffer = ensureBuffer(distanceBuffer, fw, fh, false);
+        GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
+        try {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            entityBuffer.framebufferClear();
+            n = 0;
+            boolean numbered = shapesNumbered;
+            if (numbered)
+                GL14.glBlendEquation(GL14.GL_MAX);         // the enchantment glint must not add to the number
+            try {
+                for (Neon group : groups)
+                    drawShapes(group.targets, partialTicks, mc.getRenderManager(), previousBuffer, w, h,
+                            numbered ? Math.max(1, ++n - extra) : 0);
+            } finally {
+                if (numbered)
+                    GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+            }
+
+            begin2D();
+            try {
+                GlStateManager.disableBlend();
+                neonPass(neonAcross, acrossBuffer, entityBuffer, reach, x1 / step, y1 / step, (x2 + step - 1) / step, (y2 + step - 1) / step,
+                        numbered ? 0 : 1, last);
+                neonPass(neonDown, distanceBuffer, acrossBuffer, reach, x1 / step, y1 / step, (x2 + step - 1) / step, (y2 + step - 1) / step,
+                        0, last);
+
+                OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previousBuffer);
+                restoreViewport();
+                GlStateManager.enableBlend();
+                GL11.glScissor(viewport.get(0) + x1, viewport.get(1) + y1, x2 - x1, y2 - y1);
+                RenderUtils.bindTexture(distanceBuffer.framebufferTexture);
+                neonLine.init();
+                neonLine.setUniformi("textureIn", 0);
+                // the texture covers a pixel more than the screen when its size is odd
+                neonLine.setUniformf("fieldSize", w / (float) step, h / (float) step);
+                neonLine.setUniformf("reach", reach * step);
+                neonLine.setUniformf("scale", step);
+                neonLine.setUniformf("halo", halo);
+                neonLine.setUniformf("opacity", opacity);
+                GL20.glUniform4(neonLine.getUniform("lines"), lines);
+                ShaderUtil.drawQuads();
+                neonLine.unload();
+            } finally {
+                end2D(previousBuffer);
+            }
+        } finally {
+            GL11.glPopAttrib();
+            restoreViewport();
+            GL20.glUseProgram(previousProgram);
+        }
+    }
+
+    private void neonPass(ShaderUtil shader, Framebuffer to, Framebuffer from, int reach, int x1, int y1, int x2, int y2, int only, int last) {
+        // the shaders read a little past the area, where the last use of the buffer would still be
+        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        to.framebufferClear();
+        to.bindFramebuffer(true);
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x1, y1, x2 - x1, y2 - y1);
+        shader.init();
+        shader.setUniformi("textureIn", 0);
+        shader.setUniformf("texelSize", 1f / to.framebufferWidth, 1f / to.framebufferHeight);
+        shader.setUniformf("reach", reach);
+        shader.setUniformf("only", only);
+        shader.setUniformf("last", last);
+        GL20.glUniform4(shader.getUniform("lines"), lines);
+        RenderUtils.bindTexture(from.framebufferTexture);
+        ShaderUtil.drawQuads();
+        shader.unload();
+    }
+
+    private boolean ensureNeonShaders() {
+        if (neonState == 0) {
+            neonShape = ShaderUtil.orNull("neonShape");
+            neonAcross = ShaderUtil.orNull("neonAcross");
+            neonDown = ShaderUtil.orNull("neonDown");
+            neonLine = ShaderUtil.orNull("neonLine");
+            neonState = neonShape != null && neonAcross != null && neonDown != null && neonLine != null ? 1 : 2;
+        }
+        return neonState == 1;
     }
 
     /**
@@ -137,25 +310,32 @@ public final class GlowRenderer {
         entityBuffer = deleteBuffer(entityBuffer);
         maskBuffer = deleteBuffer(maskBuffer);
         blurBuffer = deleteBuffer(blurBuffer);
+        acrossBuffer = deleteBuffer(acrossBuffer);
+        distanceBuffer = deleteBuffer(distanceBuffer);
     }
 
 
-    private void renderSilhouettes(List<? extends Entity> targets, float partialTicks,
-                                   RenderManager renderManager, int previousBuffer,
-                                   int width, int height) {
+    /** @param number drawn as the shape's colour by neonShape, or 0 to draw them as they are */
+    private void drawShapes(List<? extends Entity> targets, float partialTicks,
+                            RenderManager renderManager, int previousBuffer,
+                            int width, int height, int number) {
         Optional<GameSettings> settings = Optional.ofNullable(mc.gameSettings);
         boolean hidGui = settings.map(s -> s.hideGUI).orElse(false);
         settings.ifPresent(s -> s.hideGUI = true);
         renderManager.setRenderShadow(false);
 
         try {
-            entityBuffer.framebufferClear();
-
             for (Entity target : targets) {
                 entityBuffer.bindFramebuffer(false);
                 GL11.glViewport(0, 0, width, height);
 
-                GL20.glUseProgram(0);
+                if (number > 0) {
+                    neonShape.init();
+                    neonShape.setUniformi("textureIn", 0);
+                    neonShape.setUniformf("number", number);
+                } else {
+                    GL20.glUseProgram(0);
+                }
                 // Textures stay on: the mask reads alpha, and a flat item sprite (a held tool, a dropped item) only
                 // has a shape because its transparent pixels come from the texture. Without it, the whole quad fills.
                 GlStateManager.enableTexture2D();
@@ -174,6 +354,8 @@ public final class GlowRenderer {
                     renderingSilhouettes = false;
                 }
             }
+            if (number > 0 && !targets.isEmpty() && GL11.glGetInteger(CURRENT_PROGRAM) != neonShape.getProgramID())
+                shapesNumbered = false;
         } finally {
             GlStateManager.enableTexture2D();
             GlStateManager.enableLighting();
@@ -228,7 +410,7 @@ public final class GlowRenderer {
             }
 
             setupGlow(radius, texelX, texelY, 0f, 1f, strength, outlineOnly);
-            RenderUtils.bindTextureOnUnit(16, maskBuffer.framebufferTexture);
+            RenderUtils.bindTextureOnUnit(GpuInfo.maskUnit(), maskBuffer.framebufferTexture);
             RenderUtils.bindTexture(blurBuffer.framebufferTexture);
             ShaderUtil.drawQuads();
             glowShader.unload();
@@ -241,7 +423,7 @@ public final class GlowRenderer {
                            float dirX, float dirY, float exposure, boolean avoid) {
         glowShader.init();
         glowShader.setUniformi("textureIn", 0);
-        glowShader.setUniformi("textureToCheck", 16);
+        glowShader.setUniformi("textureToCheck", GpuInfo.maskUnit());
         glowShader.setUniformi("avoidTexture", avoid ? 1 : 0);
         glowShader.setUniformf("texelSize", texelX, texelY);
         glowShader.setUniformf("direction", dirX, dirY);
@@ -309,7 +491,7 @@ public final class GlowRenderer {
 
     private void end2D(int previousBuffer) {
         GL20.glUseProgram(previousProgram);
-        RenderUtils.bindTextureOnUnit(16, 0);
+        RenderUtils.bindTextureOnUnit(GpuInfo.maskUnit(), 0);
         GlStateManager.bindTexture(0);
 
         GL11.glMatrixMode(GL11.GL_PROJECTION);

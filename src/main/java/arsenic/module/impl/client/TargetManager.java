@@ -1,6 +1,5 @@
 package arsenic.module.impl.client;
 
-import arsenic.module.ModuleTier;
 import arsenic.config.FriendManager;
 import arsenic.event.impl.EventMouse;
 import arsenic.event.impl.EventPacket;
@@ -13,12 +12,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import arsenic.event.bus.Listener;
 import arsenic.event.bus.annotations.EventLink;
 import arsenic.module.Module;
-import arsenic.module.ModuleCategory;
-import arsenic.module.ModuleInfo;
-import arsenic.module.property.impl.BooleanProperty;
-import arsenic.module.property.impl.EnumProperty;
-import arsenic.module.property.impl.doubleproperty.DoubleProperty;
-import arsenic.module.property.impl.doubleproperty.DoubleValue;
+import arsenic.module.ModuleManager;
+import arsenic.module.impl.ghost.AimAssist;
 import arsenic.utils.minecraft.PlayerUtils;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.enchantment.Enchantment;
@@ -30,6 +25,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 
 import java.util.Comparator;
@@ -38,35 +34,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@ModuleInfo(name = "Targets", category = ModuleCategory.CLIENT, hidden = true, enabled = true, tier = ModuleTier.QOL)
-public class TargetManager extends Module {
-    public static EnumProperty<SortMode> sortMode = new EnumProperty<>("Sort Mode", SortMode.SmartSwitch);
-    public static BooleanProperty teams = new BooleanProperty("Target Teammates", true),
-            invis = new BooleanProperty("Target Invis", true),
-            bots = new BooleanProperty("Target Bots", true),
-            unArmoured = new BooleanProperty("Target UnArmoured", true);
-    public static DoubleProperty fov = new DoubleProperty("General FOV", new DoubleValue(0, 360, 180, 1)),
-            auraFov = new DoubleProperty("Aura FOV", new DoubleValue(0, 360, 360, 1)),
-            distance = new DoubleProperty("Distance", new DoubleValue(3, 10, 8, 0.1));
+/**
+ * Picks the players the combat modules go for. It is not a module: who counts as a target is set in the advanced
+ * settings of KillAura and AimAssist (see {@link TargetSettings}). The methods without settings, which other modules
+ * and addons use, go by KillAura's while it is enabled and by AimAssist's otherwise.
+ */
+public class TargetManager {
+
+    private static final Minecraft mc = Minecraft.getMinecraft();
 
     private static final Map<Integer, Float> serverHurtTime = new HashMap<>();
     private static final Map<Integer, Long> attackSentTime = new HashMap<>();
     private static Map<EntityPlayer, Float> lastSortValues = new HashMap<>();
 
-    @Override
-    public void setEnabled(boolean enabled) {
-        super.setEnabled(true);
-    }
-
-    @Override
-    public void setEnabledSilently(boolean enabled) {
-        super.setEnabledSilently(true);
-    }
-
-    private static double getFOV() {
-        return Arsenic.getArsenic().getModuleManager().getModuleByClass(KillAura.class).isEnabled()
-                ? auraFov.getValue().getInput()
-                : fov.getValue().getInput();
+    private static TargetSettings activeSettings() {
+        ModuleManager modules = Arsenic.getArsenic().getModuleManager();
+        KillAura killAura = modules.getModuleByClass(KillAura.class);
+        return killAura.isEnabled() ? killAura.targeting : modules.getModuleByClass(AimAssist.class).targeting;
     }
 
     @EventLink
@@ -161,25 +145,41 @@ public class TargetManager extends Module {
     }
 
     public static EntityPlayer getTarget() {
-        List<EntityPlayer> en = getTargets();
+        return getTarget(activeSettings());
+    }
+
+    public static EntityPlayer getTarget(TargetSettings settings) {
+        List<EntityPlayer> en = getTargets(settings);
         return en.isEmpty() ? null : en.get(0);
     }
 
     public static List<EntityPlayer> getTargets() {
-        List<EntityPlayer> en = PlayerUtils.getPlayersWithin(distance.getValue().getInput() + 1);
-        en.removeIf(player -> !isValidTarget(player));
-        en.removeIf(player -> !(RotationUtils.getDistanceToEntityBox(player) < distance.getValue().getInput()));
+        return getTargets(activeSettings());
+    }
+
+    /** Every valid target in range, the best one first. */
+    public static List<EntityPlayer> getTargets(TargetSettings settings) {
+        double range = settings.range.getValue().getInput();
+        SortMode sortMode = settings.sortMode.getValue();
+        List<EntityPlayer> en = PlayerUtils.getPlayersWithin(range + 1);
+        en.removeIf(player -> !isValidTarget(player, settings));
+        en.removeIf(player -> !(RotationUtils.getDistanceToEntityBox(player) < range));
         Map<EntityPlayer, Float> values = new HashMap<>();
         for (EntityPlayer player : en)
-            values.put(player, sortMode.getValue().sv.value(player));
+            values.put(player, sortMode.sv.value(player));
         en.sort(Comparator.comparingDouble(values::get));
         lastSortValues = values;
         return en;
     }
 
     public static float sortValue(EntityPlayer player) {
+        return sortValue(player, activeSettings());
+    }
+
+    /** The value the last {@link #getTargets(TargetSettings)} sorted this player by, worked out now if it left them out. */
+    public static float sortValue(EntityPlayer player, TargetSettings settings) {
         Float v = lastSortValues.get(player);
-        return v != null ? v : sortMode.getValue().sv.value(player);
+        return v != null ? v : settings.sortMode.getValue().sv.value(player);
     }
 
     /** Modules (e.g. addons) may restrict who can be targeted while they are enabled. */
@@ -191,14 +191,19 @@ public class TargetManager extends Module {
     }
 
     public static boolean isValidTarget(EntityPlayer ep) {
+        return isValidTarget(ep, activeSettings());
+    }
+
+    public static boolean isValidTarget(EntityPlayer ep, TargetSettings settings) {
         return (ep != mc.thePlayer)
                 && !Arsenic.getArsenic().getFriendManager().isFriend(ep)
                 && allowedByModules(ep)
-                && (bots.getValue()      || !AntiBot.isBot(ep))
-                && (teams.getValue()      || !PlayerUtils.isEntityTeamSameAsPlayer(ep))
-                && (invis.getValue()      || !ep.isInvisible())
-                && (unArmoured.getValue() || !PlayerUtils.isPlayerWearingArmour(ep))
-                && PlayerUtils.withinFov(ep, (float) getFOV());
+                && (settings.bots.getValue()       || !AntiBot.isBot(ep))
+                && (settings.teams.getValue()      || !PlayerUtils.isEntityTeamSameAsPlayer(ep))
+                && (settings.invis.getValue()      || !ep.isInvisible())
+                // despite its name, isPlayerWearingArmour is true when an armour piece is missing
+                && (settings.unArmoured.getValue() || !PlayerUtils.isPlayerWearingArmour(ep))
+                && PlayerUtils.withinFov(ep, (float) settings.fov.getValue().getInput());
     }
 
     public enum SortMode {

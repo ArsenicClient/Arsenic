@@ -40,9 +40,9 @@ import arsenic.utils.render.RenderUtils;
 import java.awt.*;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 
 @ModuleInfo(name = "Esp", description = "Highlights players through walls with a health bar", category = ModuleCategory.RENDER, hidden = true, tier = ModuleTier.VISUAL)
@@ -59,15 +59,17 @@ public class ESP extends Module {
     public final DoubleProperty opacity = new DoubleProperty("Opacity", new DoubleValue(0, 100, 100, 1));
     public final BooleanProperty healthBar = new BooleanProperty("Health Bar", true);
 
-    private static final int GLOW_RADIUS = 8;
-    private static final float GLOW_STRENGTH = 3f;
-    private static final boolean GLOW_OUTLINE_ONLY = true;
-    private static final float GLOW_FILL = 0.15f;
+    // The glow's line, as a fraction of the player's height on screen, so it looks the same up close and far away. The
+    // limits, in pixels of a 1080p screen, keep a distant player's visible and a close one's from covering them.
+    private static final float GLOW_WIDTH = 0.034f, GLOW_MIN = 3f, GLOW_MAX = 17f;
     private static final float CHAMS_ALPHA = 0.6f;
     private static final boolean CHAMS_FLAT = true;
 
     private final GlowRenderer glowRenderer = new GlowRenderer();
-    private final List<EntityPlayer> glowTargets = new ArrayList<>();
+    // players sharing a colour and a line width, drawn together
+    private final Map<Long, GlowRenderer.Neon> glows = new TreeMap<>();
+    // the part of the screen they are in
+    private final float[] glowArea = new float[4];
     // per player: screen x, top y, bottom y (window pixels), health ratio
     private final List<double[]> healthBars = new ArrayList<>();
     private static final Access.FieldRef ARI_MODELVIEW = Access.field(ActiveRenderInfo.class, "MODELVIEW");
@@ -78,13 +80,18 @@ public class ESP extends Module {
     @Override
     protected void onDisable() {
         glowRenderer.release();
-        glowTargets.clear();
+        glows.clear();
         healthBars.clear();
     }
 
     @EventLink
     public final Listener<EventRenderWorldLast> renderWorldLast = event -> {
-        glowTargets.clear();
+        glows.clear();
+        glowArea[0] = glowArea[1] = 1f;
+        glowArea[2] = glowArea[3] = 0f;
+        // without shaders the glow falls back to the box
+        boolean glow = mode.getValue() == Mode.Glow && glowRenderer.canRenderNeon();
+        boolean box = mode.getValue() == Mode.Box || mode.getValue() == Mode.Glow && !glow;
         healthBars.clear();
         captureMatrices();
         ICamera camera = new Frustum();
@@ -101,14 +108,14 @@ public class ESP extends Module {
             AxisAlignedBB axisalignedbb1 = new AxisAlignedBB(axisalignedbb.minX - entity.posX + x, axisalignedbb.minY - entity.posY + y, axisalignedbb.minZ - entity.posZ + z, axisalignedbb.maxX - entity.posX + x, axisalignedbb.maxY - entity.posY + y, axisalignedbb.maxZ - entity.posZ + z);
             if (!camera.isBoundingBoxInFrustum(axisalignedbb1))
                 continue;
-            if (mode.getValue() == Mode.Glow)
-                glowTargets.add(entity);
-            if (mode.getValue() == Mode.Box || mode.getValue() == Mode.Hitbox) {
+            if (glow)
+                queueGlow(entity, axisalignedbb1);
+            if (box || mode.getValue() == Mode.Hitbox) {
                 Color color = new Color(resolveColour(entity));
                 double op = opacity.getValue().getInput() / 100.0;
                 RenderUtils.beginWorldOverlay();
                 GL11.glLineWidth(2.0F);
-                if (mode.getValue() == Mode.Box)
+                if (box)
                     RenderUtils.drawShadedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), (int) (63 * op));
                 RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, color.getRed(), color.getGreen(), color.getBlue(), (int) (color.getAlpha() * op));
                 GL11.glLineWidth(1.0F);
@@ -118,16 +125,8 @@ public class ESP extends Module {
                 queueHealthBar(entity, x, y, z);
         }
 
-        if (mode.getValue() == Mode.Glow && !glowTargets.isEmpty()) {
-            Map<Integer, List<EntityPlayer>> byColour = new LinkedHashMap<>();
-            for (EntityPlayer target : glowTargets)
-                byColour.computeIfAbsent(getGlowColour(target), c -> new ArrayList<>()).add(target);
-
-            for (Map.Entry<Integer, List<EntityPlayer>> group : byColour.entrySet())
-                glowRenderer.render(group.getValue(), event.partialTicks, group.getKey(),
-                        GLOW_RADIUS, GLOW_STRENGTH, GLOW_OUTLINE_ONLY, GLOW_FILL);
-        }
-        glowTargets.clear();
+        glowRenderer.renderNeon(glows.values(), event.partialTicks, (float) (opacity.getValue().getInput() / 100.0), glowArea);
+        glows.clear();
     };
 
     private int resolveColour(EntityPlayer entity) {
@@ -144,8 +143,45 @@ public class ESP extends Module {
         return 0xFF000000 | Color.HSBtoRGB((hsb[0] + 0.5f) % 1f, Math.max(0.7f, hsb[1]), Math.max(0.85f, hsb[2]));
     }
 
+    /** A dark colour doesn't glow, so it gets brighter; greys stay, or the grey team would look like the white one. */
     private int getGlowColour(EntityPlayer entity) {
-        return resolveColour(entity);
+        int colour = resolveColour(entity);
+        float[] hsb = Color.RGBtoHSB((colour >> 16) & 0xFF, (colour >> 8) & 0xFF, colour & 0xFF, null);
+        return hsb[1] < 0.2f ? colour & 0xFFFFFF : Color.HSBtoRGB(hsb[0], hsb[1], Math.max(0.95f, hsb[2])) & 0xFFFFFF;
+    }
+
+    private void queueGlow(EntityPlayer entity, AxisAlignedBB box) {
+        double[] feet = project((box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2);
+        double[] head = project((box.minX + box.maxX) / 2, box.maxY, (box.minZ + box.maxZ) / 2);
+        float max = GLOW_MAX * mc.displayHeight / 1080f, min = Math.max(3f, GLOW_MIN * mc.displayHeight / 1080f);
+        float height = feet == null || head == null ? Float.MAX_VALUE : (float) Math.hypot(feet[0] - head[0], feet[1] - head[1]);
+        int width = Math.round(MathUtils.clamp(height * GLOW_WIDTH, min, max));
+        int colour = getGlowColour(entity);
+
+        // thin lines sort first, so a closer player's line goes over a distant one's
+        glows.computeIfAbsent((long) width << 32 | colour, k -> new GlowRenderer.Neon(colour, width)).targets.add(entity);
+        // arms, held items and capes reach past the hitbox
+        addToArea(box.expand(1.2, 0.6, 1.2));
+    }
+
+    /** Grows an area of the screen (fractions from the bottom left) to hold a box. */
+    private void addToArea(AxisAlignedBB box) {
+        float[] area = glowArea;
+        for (int corner = 0; corner < 8; corner++) {
+            double[] at = project((corner & 1) == 0 ? box.minX : box.maxX, (corner & 2) == 0 ? box.minY : box.maxY,
+                    (corner & 4) == 0 ? box.minZ : box.maxZ);
+            if (at == null) {
+                // partly behind the camera: it could be anywhere
+                area[0] = area[1] = 0f;
+                area[2] = area[3] = 1f;
+                return;
+            }
+            float x = (float) (at[0] / mc.displayWidth), y = 1f - (float) (at[1] / mc.displayHeight);
+            area[0] = Math.min(area[0], x);
+            area[1] = Math.min(area[1], y);
+            area[2] = Math.max(area[2], x);
+            area[3] = Math.max(area[3], y);
+        }
     }
 
     public boolean isChamsEnabled() {

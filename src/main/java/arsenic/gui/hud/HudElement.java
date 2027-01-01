@@ -19,6 +19,9 @@ public final class HudElement {
     /** Whether the element is currently drawn; the HUD editor only lists elements that return true. */
     public BooleanSupplier active = () -> true;
 
+    /** The position between whole units while the HUD editor moves the element; see {@link #drawX()}. */
+    private float exactX, exactY;
+
     private final int defaultX, defaultY;
 
     public HudElement(String label, int x, int y, int width, int height, boolean rightAnchored) {
@@ -30,14 +33,34 @@ public final class HudElement {
         this.rightAnchored = rightAnchored;
     }
 
+    /**
+     * Where to draw: {@link #x}, but between whole units while the element glides in the HUD editor. Anything that sets
+     * {@link #x} itself wins.
+     */
+    public float drawX() {
+        return Math.round(exactX) == x ? exactX : x;
+    }
+
+    /** {@link #drawX()} for {@link #y}. */
+    public float drawY() {
+        return Math.round(exactY) == y ? exactY : y;
+    }
+
+    /** Places the element between whole units; {@link #x} and {@link #y} follow, rounded. */
+    void moveTo(float x, float y) {
+        exactX = x;
+        exactY = y;
+        this.x = Math.round(x);
+        this.y = Math.round(y);
+    }
+
     public void setSize(int width, int height) {
         this.width = width;
         this.height = height;
     }
 
     public void reset() {
-        x = defaultX;
-        y = defaultY;
+        moveTo(defaultX, defaultY);
     }
 
     public void save(JsonObject hud) {

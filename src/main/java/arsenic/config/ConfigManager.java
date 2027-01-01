@@ -26,7 +26,8 @@ import java.util.TreeMap;
 
 /**
  * The configs in the Configs folder and which one is selected. The selected config is saved whenever a setting changes,
- * so switching configs never loses anything. Operations that can fail for a reason the user should see throw
+ * so switching configs never loses anything, unless the user turns {@link #setAutoSave autosave} off: then only an
+ * explicit save writes it, and switching configs drops the changes since. Operations that can fail for a reason the user should see throw
  * {@link IllegalArgumentException} with a message meant for them.
  */
 public class ConfigManager implements ISerializable {
@@ -48,6 +49,8 @@ public class ConfigManager implements ISerializable {
     private String selectedName;
     /** Saves are skipped while values are being applied, so a half-loaded state is never written. */
     private boolean applying;
+    /** Whether changes are written to the selected config by themselves. clientConfig.json is always saved. */
+    private boolean autoSave = true;
     private final java.util.concurrent.ScheduledExecutorService saveExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "Arsenic-Config-Saver");
         t.setDaemon(true);
@@ -129,8 +132,11 @@ public class ConfigManager implements ISerializable {
 
     private void applyModule(Module module, JsonObject data) {
         JsonElement saved = data.get(module.getJsonKey());
-        JsonObject merged = merge(defaults.get(module.getJsonKey()),
-                saved != null && saved.isJsonObject() ? saved.getAsJsonObject() : null);
+        JsonObject values = saved != null && saved.isJsonObject() ? saved.getAsJsonObject() : null;
+        JsonObject oldTargets = OldTargets.valuesFor(module.getJsonKey(), data);
+        if (oldTargets != null)
+            values = merge(oldTargets, values);
+        JsonObject merged = merge(defaults.get(module.getJsonKey()), values);
         if (merged == null)
             return;
         try {
@@ -141,7 +147,7 @@ public class ConfigManager implements ISerializable {
     }
 
     /** A copy of base with every value of over on top; objects are merged key by key. */
-    private static JsonObject merge(JsonObject base, JsonObject over) {
+    static JsonObject merge(JsonObject base, JsonObject over) {
         if (base == null)
             return over;
         JsonObject result = (JsonObject) copy(base);
@@ -228,13 +234,39 @@ public class ConfigManager implements ISerializable {
 
     /* ---------------------------------------------------------------- saving */
 
-    /** Saves the selected config and clientConfig.json. Debounced by default to prevent frame stutter. */
+    public synchronized boolean isAutoSave() {
+        return autoSave;
+    }
+
+    /** Turning it off first writes the changes made while it was on, so only later ones wait for a save. */
+    public synchronized void setAutoSave(boolean autoSave) {
+        if (this.autoSave == autoSave)
+            return;
+        if (!autoSave)
+            saveConfig(true);
+        this.autoSave = autoSave;
+        saveConfig(true);
+    }
+
+    /** Writes the selected config whether or not autosave is on: what the Save button and ".config save" do. */
+    public synchronized void saveNow() {
+        if (applying)
+            return;
+        if (currentConfig != null)
+            currentConfig.saveConfig();
+        saveClientConfig();
+    }
+
+    /**
+     * Something changed: saves the selected config (with autosave on) and clientConfig.json. Debounced by default to
+     * prevent frame stutter.
+     */
     public synchronized void saveConfig() {
         saveConfig(false);
     }
 
     /**
-     * Saves the selected config and clientConfig.json.
+     * Saves the selected config (with autosave on) and clientConfig.json.
      * @param synchronous if true, writes immediately on the calling thread; if false, debounces on a background thread.
      */
     public synchronized void saveConfig(boolean synchronous) {
@@ -265,7 +297,7 @@ public class ConfigManager implements ISerializable {
     private void performSave() {
         if (applying)
             return;
-        if (currentConfig != null)
+        if (autoSave && currentConfig != null)
             currentConfig.saveConfig();
         saveClientConfig();
     }
@@ -278,7 +310,11 @@ public class ConfigManager implements ISerializable {
 
     /* ---------------------------------------------------------------- operations */
 
-    /** Switches to another config, saving the one that was selected first. @return false if there is no config with that name */
+    /**
+     * Switches to another config. With autosave on the one that was selected is saved first; with it off its unsaved
+     * changes are dropped, so loading the selected config again goes back to how it was last saved.
+     * @return false if there is no config with that name
+     */
     public synchronized boolean loadConfig(String name) {
         ModuleConfig target = configs.get(name);
         if (target == null) {
@@ -364,7 +400,7 @@ public class ConfigManager implements ISerializable {
         return newName;
     }
 
-    /** Puts every module of the selected config back to its defaults (all off, no binds) and saves it. */
+    /** Puts every module of the selected config back to its defaults (all off, no binds) and saves it if autosave is on. */
     public synchronized void resetCurrentConfig() {
         applyModules(new JsonObject());
         saveConfig(true);
@@ -502,6 +538,8 @@ public class ConfigManager implements ISerializable {
     public void loadFromJson(JsonObject obj) {
         JsonElement name = obj.get("currentConfig");
         selectedName = name != null && name.isJsonPrimitive() ? name.getAsString() : null;
+        JsonElement auto = obj.get("autoSave");
+        autoSave = auto == null || !auto.isJsonPrimitive() || auto.getAsBoolean();
     }
 
     @Override
@@ -509,6 +547,7 @@ public class ConfigManager implements ISerializable {
         String name = currentConfig != null ? currentConfig.getName() : selectedName;
         if (name != null)
             obj.addProperty("currentConfig", name);
+        obj.addProperty("autoSave", autoSave);
         return obj;
     }
 
