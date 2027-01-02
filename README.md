@@ -1,19 +1,24 @@
 # [Arsenic](https://arsenicclient.github.io/)
 
 Arsenic is a Minecraft 1.8.9 client built around the Hypixel and Prediction anti-cheats. Anything that flags gets removed from the base client.
+
+**Now also on [OneClient](https://polyfrost.org)!** Arsenic works with Forge, Vanilla, Lunar Client and Polyfrost's OneClient.
 The philosophy of this client is to make the experience for the user as simple as possible.
 Because of this we have tried to minimise the amount of settings for each module, making sure they 'just work' and the user should not need to spend time configuring them.
 We have an extremely open addon system, such that if you want more customisation, you can easily add more modules.
 
 ## Installing
 
-Arsenic is loaded into a game that is already running (Forge, Vanilla or Lunar Client). It is no longer a mod: never put
+Arsenic is loaded into a game that is already running (Forge, Vanilla, Lunar Client or OneClient). It is no longer a mod: never put
 the jar in `.minecraft/mods`. This needs a JDK installed (any of 8, 17, 21...).
 
-Two ways in:
+Three ways in:
 
 - **Forge/Vanilla**: Start Minecraft 1.8.9, then double-click the jar. Pick the game in the window and press Inject.
 - **Lunar Client**: Double click the downloaded jar. Click "inject into lunar", this will close lunar client if its open. Reopen Lunar and play 1.8.9 optifine.
+- **OneClient**: Create a 1.8.9 instance in OneClient first. Double click the jar and press **Inject** on the OneClient line. This closes
+  OneClient and any game running in it. Reopen OneClient and launch your 1.8.9 instance. Press **Remove** to undo. This needs the
+  `sqlite3` command line tool.
 
 Configs, addons, themes and everything else Arsenic saves live in one `Arsenic` folder in your home folder
 (`C:\Users\<name>\Arsenic` on Windows, `~/Arsenic` elsewhere), so they are the same whichever launcher you play on.
