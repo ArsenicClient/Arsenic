@@ -3,6 +3,7 @@
 Arsenic is a Minecraft 1.8.9 client built around the Hypixel and Prediction anti-cheats. Anything that flags gets removed from the base client.
 
 **Now also on [OneClient](https://polyfrost.org)!** Arsenic works with Forge, Vanilla, Lunar Client and Polyfrost's OneClient.
+
 The philosophy of this client is to make the experience for the user as simple as possible.
 Because of this we have tried to minimise the amount of settings for each module, making sure they 'just work' and the user should not need to spend time configuring them.
 We have an extremely open addon system, such that if you want more customisation, you can easily add more modules.
